@@ -688,6 +688,7 @@ async fn credential_responses_and_errors_redact_bearer_and_issued_secrets() {
     for (operation, field) in [
         ("create-key", "token"),
         ("create-webhook", "signing_secret"),
+        ("get-webhook", "signing_secret"),
         ("rotate", "signing_secret"),
     ] {
         for status in [200, 400, 500] {
@@ -717,6 +718,7 @@ async fn credential_responses_and_errors_redact_bearer_and_issued_secrets() {
                         ))
                         .await
                 }
+                "get-webhook" => client.webhooks().get("wh_fixture").await,
                 _ => client.webhooks().rotate_signing_secret("wh_fixture").await,
             };
             assert_eq!(

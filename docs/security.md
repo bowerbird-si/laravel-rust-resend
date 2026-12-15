@@ -9,7 +9,7 @@ Understand the trust boundaries enforced by `laravel-rust-resend` and `laravel-r
 
 ## What the package enforces
 
-- **Credential redaction.** `SensitiveResponse` redacts newly issued API tokens and webhook signing secrets in `Debug` and `Display`. Credential-issuing API errors use fixed messages. Other API operations return `serde_json::Value`, and the client scrubs the configured bearer key from upstream error details. Non-JSON decode errors omit response body excerpts.
+- **Credential redaction.** `SensitiveResponse` redacts newly issued API tokens and active or newly issued webhook signing secrets in `Debug` and `Display`. Errors on those credential-bearing endpoints use fixed messages. Other API operations return `serde_json::Value`, and the client scrubs the configured bearer key from upstream error details. Non-JSON decode errors omit response body excerpts.
 - **No credential-leaking redirects:** The HTTP client disables automatic redirects (`redirect::Policy::none()`), so an `Authorization: Bearer` header is never forwarded to another host.
 - **Header injection checks.** Email addresses, subjects, custom headers, idempotency keys, and attachment metadata reject control characters. Custom header values permit horizontal tabs (`\t`). The Laravel mail transport strips reserved headers from the custom header map and rejects returned email IDs that contain control characters.
 - **Attachment bounds and URL checks:** Attachment payloads are base64-validated and checked against a configurable per-email byte budget (40 MiB default in core; Laravel enforces 25 MiB in the mail pipeline). Remote attachment URLs must use `https://` without embedded credentials.

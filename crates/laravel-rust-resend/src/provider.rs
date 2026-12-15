@@ -73,16 +73,25 @@ impl ServiceProvider for ResendServiceProvider {
             if let MailerConfig::Resend(mailer) = definition.config() {
                 let config = app.config();
                 let resend = config.section::<ResendConfig>();
-                let shared_key = resend.effective_api_key(config);
+                let global_key = resend.api_key.as_deref().filter(|key| !key.is_empty());
+                let own_key = (!mailer.key.is_empty()).then_some(mailer.key.as_str());
                 let endpoint = custom_endpoint(mailer);
-                let own_key = (!mailer.key.is_empty() && Some(mailer.key.as_str()) != shared_key)
-                    .then_some(mailer.key.as_str());
                 let own_timeout = Duration::from(mailer.timeout) != DEFAULT_MAILER_TIMEOUT;
 
                 if own_key.is_some() || endpoint.is_some() || own_timeout {
-                    let key = own_key.or(shared_key).ok_or_else(ApiKeyIsMissing::new)?;
-                    let endpoint = endpoint.or(resend.base_url.as_deref());
-                    let client = build_client(key, endpoint, Some(mailer))?;
+                    let (key, resolved_endpoint) = if let Some(key) = own_key {
+                        (key, endpoint.or(resend.base_url.as_deref()))
+                    } else if let Some(custom) = endpoint {
+                        // A keyless mailer with its own endpoint may use the explicit global key,
+                        // never a credential borrowed from an unrelated sibling mailer.
+                        let key = global_key.ok_or_else(ApiKeyIsMissing::new)?;
+                        (key, Some(custom))
+                    } else {
+                        resend
+                            .effective_client_credentials(config)
+                            .ok_or_else(ApiKeyIsMissing::new)?
+                    };
+                    let client = build_client(key, resolved_endpoint, Some(mailer))?;
                     return Ok(ResendTransport::new(Arc::new(client)));
                 }
             }

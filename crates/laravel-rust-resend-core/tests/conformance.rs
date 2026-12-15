@@ -287,7 +287,11 @@ async fn call(
             .create(&typed(&args[0], id))
             .await
             .map(SensitiveResponse::into_value),
-        ("webhooks", "get") => client.webhooks().get(string(&args[0], id)).await,
+        ("webhooks", "get") => client
+            .webhooks()
+            .get(string(&args[0], id))
+            .await
+            .map(SensitiveResponse::into_value),
         ("webhooks", "list") => client.webhooks().list(&typed(&args[0], id)).await,
         ("webhooks", "update") => {
             client

@@ -356,21 +356,40 @@ impl ResendClient {
     /// Rejects an error status reported in a successful HTTP mail response.
     #[doc(hidden)]
     pub fn check_mail_response(&self, response: &Value) -> Result<(), ResendError> {
-        let code = response.get("statusCode").or_else(|| response.get("code"));
-        if let Some(code) = code
-            && code.as_f64().is_some_and(|code| code >= 400.0)
-        {
-            let status = code
-                .as_u64()
-                .and_then(|code| u16::try_from(code).ok())
-                .unwrap_or(500);
-            return Err(api_error(response, status, Some(self.config.api_key.expose_secret()), false).into());
+        for field in ["statusCode", "code"] {
+            if let Some(code) = response.get(field) {
+                let numeric = code
+                    .as_f64()
+                    .or_else(|| code.as_str().and_then(|value| value.parse::<f64>().ok()));
+                if let Some(num) = numeric
+                    && num >= 400.0
+                {
+                    let status = code
+                        .as_u64()
+                        .or_else(|| code.as_str().and_then(|value| value.parse::<u64>().ok()))
+                        .and_then(|value| u16::try_from(value).ok())
+                        .unwrap_or(500);
+                    return Err(api_error(
+                        response,
+                        status,
+                        Some(self.config.api_key.expose_secret()),
+                        false,
+                    )
+                    .into());
+                }
+            }
         }
         Ok(())
     }
 
     pub(crate) async fn read(&self, method: Method, path: &str) -> Result<Value, ResendError> {
         self.execute(self.request(method, path)?, false).await
+    }
+
+    pub(crate) async fn read_sensitive(&self, path: &str) -> Result<SensitiveResponse, ResendError> {
+        self.execute(self.request(Method::GET, path)?, true)
+            .await
+            .map(SensitiveResponse::new)
     }
 
     pub(crate) async fn list(

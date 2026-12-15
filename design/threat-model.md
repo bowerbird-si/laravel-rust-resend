@@ -7,7 +7,7 @@ before the application processes their payloads.
 | Boundary | Risk | Control |
 | --- | --- | --- |
 | API endpoint | Redirects or injected credentials route the bearer key to a different host | The client rejects embedded URL credentials and disables redirects. The default endpoint uses TLS. |
-| Client diagnostics | Logs or error displays disclose the bearer key, newly issued tokens, or signing secrets | Secret wrappers redact both display formats. The Authorization header is sensitive. Non-JSON decode errors omit raw response body excerpts. Credential-issuing operations return a wrapper that redacts response values in both display formats and use fixed API error messages. Other API errors scrub the configured bearer key from remote error details. Every HTTP 4xx/5xx JSON response fails closed as an API error regardless of error name allowlist. |
+| Client diagnostics | Logs or error displays disclose the bearer key, newly issued tokens, or signing secrets | Secret wrappers redact both display formats. The Authorization header is sensitive. Non-JSON decode errors omit raw response body excerpts. Credential-bearing operations (`api_keys.create`, `webhooks.create`, `webhooks.get`, `webhooks.rotate_signing_secret`) return a wrapper that redacts response values in both display formats and use fixed API error messages. Other API errors scrub the configured bearer key from remote error details. Every HTTP 4xx/5xx JSON response fails closed as an API error regardless of error name allowlist. |
 | API response bodies | Upstream responses exhaust memory | The client caps declared and streamed body bytes before parsing. |
 | Batch requests | An aggregate payload exhausts memory | The client checks message count and encoded size before assembling the request. |
 | Resource paths | Identifiers alter the endpoint, query, or resource addressed | Each identifier is validated and encoded as one path segment. |
@@ -35,8 +35,8 @@ against the original request body before JSON parsing.
 | Configuration and errors | Diagnostics reveal an API key or signing secret | Adapter configuration, signature middleware and transport redact secret fields in debug output. Configuration validation uses fixed diagnostic text. The SDK scrubs echoed API keys from remote errors. |
 
 Mount the controller behind the signature middleware. Trust the endpoint configuration for named mailers as well as the
-singleton client. A mailer-specific endpoint receives that mailer's effective
-credential. Event listeners still need application-level deduplication for
+singleton client. A mailer-specific endpoint receives only its own configured key or the explicit global key, never a
+sibling mailer's key. Event listeners still need application-level deduplication for
 operations that must run once.
 
 Send Resend webhooks as `application/json`. Under Laravel 0.3's default global

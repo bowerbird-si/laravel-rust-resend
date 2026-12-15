@@ -337,7 +337,10 @@ impl Webhooks<'_> {
         self.0.issue_credential("webhooks", request).await
     }
 
-    read!("Webhook::get()", get(id) GET ["webhooks", (id, "webhooks")]);
+    /// Calls PHP's `Webhook::get()` equivalent and wraps the active signing secret.
+    pub async fn get(&self, id: &str) -> Result<SensitiveResponse, ResendError> {
+        self.0.read_sensitive(path!("webhooks", (id, "webhooks"))).await
+    }
     list!("Webhook::list()", list()["webhooks"]);
     write!("Webhook::update()", update(id) PATCH ["webhooks", (id, "webhooks")]: UpdateWebhookRequest);
     read!("Webhook::remove()", remove(id) DELETE ["webhooks", (id, "webhooks")]);

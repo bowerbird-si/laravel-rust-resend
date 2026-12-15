@@ -585,14 +585,57 @@ async fn global_sdk_key_does_not_inherit_the_named_mailer_endpoint() {
 }
 
 #[tokio::test]
+async fn keyless_named_mailer_with_custom_endpoint_never_borrows_sibling_key() {
+    const PRIMARY_KEY: &str = "test-only-primary-key";
+    let case = "sibling-key-isolation";
+    let secondary = MockResend::new(case, StatusCode::OK, json!({"id": "em_secondary"})).await;
+    let secondary_endpoint = secondary.url.clone();
+    let app = app_builder()
+        .with_config(move |config, _| {
+            let resend = config.section_mut::<ResendConfig>();
+            resend.api_key = None;
+            resend.base_url = None;
+            config.mail.add_mailer("resend", MailerSettings::new(PRIMARY_KEY));
+            config
+                .mail
+                .add_mailer("secondary", MailerSettings::new("").endpoint(&secondary_endpoint));
+        })
+        .create();
+    app.boot().await.unwrap();
+
+    app.scope(async || {
+        let error = mail::mailer("secondary")
+            .to("reader@example.com")
+            .send(email())
+            .await
+            .expect_err("keyless mailer with custom endpoint must not borrow sibling key");
+        assert!(
+            error
+                .chain()
+                .any(|cause| cause.downcast_ref::<ApiKeyIsMissing>().is_some()),
+            "expected ApiKeyIsMissing, got: {error:#}"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn mail_transport_rejects_error_code_on_http_success() {
-    for code_field in ["statusCode", "code"] {
-        let mock = MockResend::new(
-            code_field,
-            StatusCode::OK,
-            json!({"id": "em_1", (code_field): 422, "name": "validation_error", "message": "Rejected"}),
-        )
-        .await;
+    for (label, body) in [
+        (
+            "statusCode",
+            json!({"id": "em_1", "statusCode": 422, "name": "validation_error", "message": "Rejected"}),
+        ),
+        (
+            "code",
+            json!({"id": "em_1", "code": 422, "name": "validation_error", "message": "Rejected"}),
+        ),
+        (
+            "null-statusCode-with-code",
+            json!({"id": "em_1", "statusCode": null, "code": 422, "name": "validation_error", "message": "Rejected"}),
+        ),
+    ] {
+        let mock = MockResend::new(label, StatusCode::OK, body).await;
         let endpoint = mock.url.clone();
         let app = app_builder()
             .with_config(move |config, _| {
@@ -618,7 +661,7 @@ async fn mail_transport_rejects_error_code_on_http_success() {
                         cause.downcast_ref::<laravel_rust_resend::ApiError>()
                     }
                 })
-                .unwrap_or_else(|| panic!("expected API error: {error:#}"));
+                .unwrap_or_else(|| panic!("expected API error ({label}): {error:#}"));
             assert_eq!(
                 (api.status_code, api.error_type.as_str(), api.message.as_str()),
                 (422, "validation_error", "Rejected")

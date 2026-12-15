@@ -112,6 +112,11 @@ impl ResendConfig {
 }
 
 fn fallback_mailer(config: &Config) -> Option<&MailerSettings> {
+    if let Some(MailerConfig::Resend(settings)) = config.mail.mailers.get("resend")
+        && !settings.key.is_empty()
+    {
+        return Some(settings);
+    }
     config.mail.mailers.values().find_map(|mailer| match mailer {
         MailerConfig::Resend(settings) if !settings.key.is_empty() => Some(settings),
         _ => None,
