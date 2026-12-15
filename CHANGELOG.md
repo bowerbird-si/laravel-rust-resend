@@ -6,6 +6,13 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
+Requires `laravel-rust` 0.3 (Rust 1.99+, edition 2024).
+
 ### Added
 
-- The package scaffold.
+- **`laravel-rust-resend-core`:** Framework-free async Resend API client covering all 18 services from `resend/resend-php` v1.20.0 (emails, batch, scheduled sends, attachments, receiving, domains, API keys, audiences, contacts, broadcasts, templates, webhooks, segments, topics, events, automations, logs, suppressions, inboxes, and usage), plus constant-time Svix HMAC-SHA256 webhook signature verification.
+- **`laravel-rust-resend`:** Laravel for Rust 0.3 adapter with `ResendServiceProvider`, `Resend` facade, typed `ResendConfig`, `ResendTransport` (`resend` mail driver supporting `IdempotencyKey`, `ScheduledAt`, hosted templates, topics, inline images, and calendar attachments), `VerifyWebhookSignature` middleware, and signed webhook routing dispatching all 37 typed event structs.
+- **Security hardening:** Secret redaction in `Debug`/`Display`/errors (`SensitiveResponse` on credential-bearing endpoints), redirect blocking, email header injection checks, attachment encoding/size/URL bounds, bounded upstream API responses and batches, fail-closed webhook defaults, HTTP 415 form rejection, and a crate-private middleware gate.
+- **Conformance and fuzzing:** Deterministic PHP 8.5 oracle (`conformance/php/`) generating 234 fixtures across `resend/resend-laravel` v1.7.0 and `resend/resend-php` v1.20.0 (`full` parity: 38 covered, 6 documented divergences), plus three `libFuzzer` targets and a threat model.

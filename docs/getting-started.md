@@ -13,13 +13,13 @@ Install `laravel-rust-resend`, register `ResendServiceProvider` on your Laravel 
 Add the Laravel adapter crate to your application:
 
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-resend laravel-rust-resend
+cargo add laravel-rust-resend
 ```
 
 If you only need the framework-free API client and Svix webhook verifier in a worker or CLI, add `laravel-rust-resend-core` instead:
 
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-resend laravel-rust-resend-core
+cargo add laravel-rust-resend-core
 ```
 
 ## Register the service provider

@@ -1,6 +1,6 @@
 tagline = "Rust port of resend/resend-laravel: Resend API client, Laravel mail transport, and Svix webhook verification."
 lead = "Sends transactional and batch emails through Laravel for Rust or a framework-free async client covering all 18 Resend SDK services, verifies incoming Svix webhook signatures in constant time, and dispatches all 37 typed webhook events. Verified against 234 PHP-generated fixtures."
-install = "cargo add --git https://github.com/bowerbird-si/laravel-rust-resend laravel-rust-resend"
+install = "cargo add laravel-rust-resend"
 
 [[feature]]
 title = "Complete Resend API client"
