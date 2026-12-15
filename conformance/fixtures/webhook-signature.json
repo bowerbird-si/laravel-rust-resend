@@ -1,0 +1,255 @@
+{
+    "schema": 1,
+    "now": 1750000000,
+    "cases": [
+        {
+            "id": "webhook-verify-valid-raw-secret",
+            "now": 1750000000,
+            "secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_2KWPBgLlAfxdpx2AI54pPJ85f4W",
+                "svix-timestamp": "1750000000",
+                "svix-signature": "v1,BYouJ++inxCeVrBOazpVe2P7a+ILgFTtIA6DDowHBrg="
+            },
+            "payload": "{\"type\":\"email.delivered\",\"data\":{\"email_id\":\"em_123\"}}",
+            "verified": true,
+            "error": null
+        },
+        {
+            "id": "webhook-verify-valid-whsec-prefix",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_whsec_prefix",
+                "svix-timestamp": "1750000000",
+                "svix-signature": "v1,axL+vArZGLoUfZgmm47578HC3s1m5vgd/WGnYeG1JvI="
+            },
+            "payload": "{\"type\":\"email.sent\",\"data\":{\"email_id\":\"em_124\"}}",
+            "verified": true,
+            "error": null
+        },
+        {
+            "id": "webhook-verify-multiple-signatures-second-matches",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_multi_sig",
+                "svix-timestamp": "1750000000",
+                "svix-signature": "v1,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= v1,0NjdfS3IHnt52Mac2WE3DQralebvBMZmm5yUvYrYVWQ="
+            },
+            "payload": "{\"type\":\"email.bounced\",\"data\":{\"email_id\":\"em_125\"}}",
+            "verified": true,
+            "error": null
+        },
+        {
+            "id": "webhook-verify-ignores-non-v1-version",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_v2_and_v1",
+                "svix-timestamp": "1750000000",
+                "svix-signature": "v2,ignoredsig v1,qmpeHm0SP0h/UbUsAvWA6dB3fZHpEjgknvTIGMHoejw="
+            },
+            "payload": "{\"type\":\"email.opened\",\"data\":{\"email_id\":\"em_126\"}}",
+            "verified": true,
+            "error": null
+        },
+        {
+            "id": "webhook-verify-only-non-v1-rejected",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_only_v2",
+                "svix-timestamp": "1750000000",
+                "svix-signature": "v2,J/FLRAyyAw+qMqSmnAdnsz9uJMznyMfmPmlEzLKxVe8="
+            },
+            "payload": "{\"type\":\"email.clicked\",\"data\":{\"email_id\":\"em_127\"}}",
+            "verified": false,
+            "error": "No signatures found matching the expected signature"
+        },
+        {
+            "id": "webhook-verify-wrong-signature",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_wrong_sig",
+                "svix-timestamp": "1750000000",
+                "svix-signature": "v1,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+            },
+            "payload": "{\"type\":\"email.sent\"}",
+            "verified": false,
+            "error": "No signatures found matching the expected signature"
+        },
+        {
+            "id": "webhook-verify-wrong-secret",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_wrong_secret",
+                "svix-timestamp": "1750000000",
+                "svix-signature": "v1,xWsONQ62/KUD9TbX5tymfLgSp80WP4W1fiBVl4DZv1k="
+            },
+            "payload": "{\"type\":\"email.sent\"}",
+            "verified": false,
+            "error": "No signatures found matching the expected signature"
+        },
+        {
+            "id": "webhook-verify-tampered-payload",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_tampered",
+                "svix-timestamp": "1750000000",
+                "svix-signature": "v1,vwemXY7sRPw+Ve6hef+sdPPAEcz7sHKKW18kCOifunw="
+            },
+            "payload": "{\"type\":\"email.sent\",\"tampered\":true}",
+            "verified": false,
+            "error": "No signatures found matching the expected signature"
+        },
+        {
+            "id": "webhook-verify-missing-svix-id",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-timestamp": "1750000000",
+                "svix-signature": "v1,jLBkvrIRfb8TcPG9O9SDJZ7YaMWtMmV2LCHj+PMkY50="
+            },
+            "payload": "{\"type\":\"email.sent\"}",
+            "verified": false,
+            "error": "Missing required headers"
+        },
+        {
+            "id": "webhook-verify-missing-svix-timestamp",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_missing_ts",
+                "svix-signature": "v1,81p4Tc0yxaNiolus3CD/uoiqioo/ZWFG5hX7nfSeSK4="
+            },
+            "payload": "{\"type\":\"email.sent\"}",
+            "verified": false,
+            "error": "Missing required headers"
+        },
+        {
+            "id": "webhook-verify-missing-svix-signature",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_missing_sig",
+                "svix-timestamp": "1750000000"
+            },
+            "payload": "{\"type\":\"email.sent\"}",
+            "verified": false,
+            "error": "Missing required headers"
+        },
+        {
+            "id": "webhook-verify-invalid-timestamp-non-numeric",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_bad_ts",
+                "svix-timestamp": "September",
+                "svix-signature": "v1,rgKbXYLoHYnAD3j9DxV3TgQALt0EwHwpfnSGdN/oAW8="
+            },
+            "payload": "{\"type\":\"email.sent\"}",
+            "verified": false,
+            "error": "Invalid timestamp"
+        },
+        {
+            "id": "webhook-verify-timestamp-too-old",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_too_old",
+                "svix-timestamp": "1749999699",
+                "svix-signature": "v1,27Md5uB/u/ZOXAOP3IP08XXFVdEWKyGFoWC2IRYsXYE="
+            },
+            "payload": "{\"type\":\"email.sent\"}",
+            "verified": false,
+            "error": "Message timestamp too old"
+        },
+        {
+            "id": "webhook-verify-timestamp-too-new",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_too_new",
+                "svix-timestamp": "1750000301",
+                "svix-signature": "v1,zqR91/ERcljBTdPgLiwK3EgnAExsyyda7Q5sbjNmqcs="
+            },
+            "payload": "{\"type\":\"email.sent\"}",
+            "verified": false,
+            "error": "Message timestamp too new"
+        },
+        {
+            "id": "webhook-verify-timestamp-boundary-old-accepted",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_boundary_old",
+                "svix-timestamp": "1749999700",
+                "svix-signature": "v1,ZMHNtoUfTCridA5NG53HR6uLBpWBbluBuM1vZO6gO3A="
+            },
+            "payload": "{\"type\":\"email.sent\"}",
+            "verified": true,
+            "error": null
+        },
+        {
+            "id": "webhook-verify-timestamp-boundary-new-accepted",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "headers": {
+                "svix-id": "msg_boundary_new",
+                "svix-timestamp": "1750000300",
+                "svix-signature": "v1,yB3cR+7JBnODwmPE2wmFDMwXp0pC+ODKRghcRGp4aWk="
+            },
+            "payload": "{\"type\":\"email.sent\"}",
+            "verified": true,
+            "error": null
+        },
+        {
+            "id": "webhook-verify-custom-tolerance-rejected",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 30,
+            "headers": {
+                "svix-id": "msg_custom_tol_old",
+                "svix-timestamp": "1749999940",
+                "svix-signature": "v1,vPlXB5/ktMc0HGkPbhtHSQ/wubrpjfDrtQAXohgolu4="
+            },
+            "payload": "{\"type\":\"email.sent\"}",
+            "verified": false,
+            "error": "Message timestamp too old"
+        },
+        {
+            "id": "webhook-verify-custom-tolerance-accepted",
+            "now": 1750000000,
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 30,
+            "headers": {
+                "svix-id": "msg_custom_tol_ok",
+                "svix-timestamp": "1749999970",
+                "svix-signature": "v1,BMmqfh/DXndm/p4LkX0zxrNjysnKbIzDgG7ms/WDNMI="
+            },
+            "payload": "{\"type\":\"email.sent\"}",
+            "verified": true,
+            "error": null
+        }
+    ]
+}

@@ -1,0 +1,1214 @@
+{
+    "schema": 1,
+    "now": 1750000000,
+    "transport_cases": [
+        {
+            "id": "transport-basic-email",
+            "input": {
+                "id": "transport-basic-email",
+                "from": "Sender <sender@example.com>",
+                "to": [
+                    "recipient@example.com"
+                ],
+                "subject": "Welcome to Example",
+                "html": "<p>Hello world</p>",
+                "text": "Hello world"
+            },
+            "sent_params": {
+                "bcc": [],
+                "cc": [],
+                "from": "\"Sender\" <sender@example.com>",
+                "headers": [],
+                "html": "<p>Hello world</p>",
+                "reply_to": [],
+                "subject": "Welcome to Example",
+                "tags": [],
+                "text": "Hello world",
+                "to": [
+                    "recipient@example.com"
+                ],
+                "attachments": []
+            },
+            "sent_options": [],
+            "resend_email_id_header": "em_sent_01",
+            "error": null
+        },
+        {
+            "id": "transport-cc-bcc-reply-to",
+            "input": {
+                "id": "transport-cc-bcc-reply-to",
+                "from": "sender@example.com",
+                "to": [
+                    "to1@example.com",
+                    "to2@example.com"
+                ],
+                "cc": [
+                    "cc@example.com"
+                ],
+                "bcc": [
+                    "bcc@example.com"
+                ],
+                "reply_to": [
+                    "reply@example.com"
+                ],
+                "subject": "Quarterly Update",
+                "text": "See attached."
+            },
+            "sent_params": {
+                "bcc": [
+                    "bcc@example.com"
+                ],
+                "cc": [
+                    "cc@example.com"
+                ],
+                "from": "sender@example.com",
+                "headers": [],
+                "html": null,
+                "reply_to": [
+                    "reply@example.com"
+                ],
+                "subject": "Quarterly Update",
+                "tags": [],
+                "text": "See attached.",
+                "to": [
+                    "to1@example.com",
+                    "to2@example.com"
+                ],
+                "attachments": []
+            },
+            "sent_options": [],
+            "resend_email_id_header": "em_sent_01",
+            "error": null
+        },
+        {
+            "id": "transport-custom-headers-tags-idempotency",
+            "input": {
+                "id": "transport-custom-headers-tags-idempotency",
+                "from": "sender@example.com",
+                "to": [
+                    "recipient@example.com"
+                ],
+                "subject": "Invoice #1042",
+                "text": "Your invoice is ready.",
+                "headers": {
+                    "X-Entity-Ref-ID": "inv-1042",
+                    "Resend-Idempotency-Key": "idem-inv-1042"
+                },
+                "tags": [
+                    {
+                        "name": "category",
+                        "value": "billing"
+                    },
+                    {
+                        "name": "env",
+                        "value": "staging"
+                    }
+                ]
+            },
+            "sent_params": {
+                "bcc": [],
+                "cc": [],
+                "from": "sender@example.com",
+                "headers": {
+                    "X-Entity-Ref-ID": "inv-1042"
+                },
+                "html": null,
+                "reply_to": [],
+                "subject": "Invoice #1042",
+                "tags": [
+                    {
+                        "name": "category",
+                        "value": "billing"
+                    },
+                    {
+                        "name": "env",
+                        "value": "staging"
+                    }
+                ],
+                "text": "Your invoice is ready.",
+                "to": [
+                    "recipient@example.com"
+                ],
+                "attachments": []
+            },
+            "sent_options": {
+                "idempotency_key": "idem-inv-1042"
+            },
+            "resend_email_id_header": "em_sent_01",
+            "error": null
+        },
+        {
+            "id": "transport-attachments-binary-and-calendar",
+            "input": {
+                "id": "transport-attachments-binary-and-calendar",
+                "from": "sender@example.com",
+                "to": [
+                    "recipient@example.com"
+                ],
+                "subject": "Event Invite",
+                "html": "<p>See invite and notes.</p>",
+                "attachments": [
+                    {
+                        "filename": "notes.txt",
+                        "content_type": "text/plain",
+                        "body": "Meeting notes line 1\nLine 2\n",
+                        "inline": false
+                    },
+                    {
+                        "filename": "invite.ics",
+                        "content_type": "text/calendar",
+                        "body": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR",
+                        "inline": false
+                    }
+                ]
+            },
+            "sent_params": {
+                "bcc": [],
+                "cc": [],
+                "from": "sender@example.com",
+                "headers": [],
+                "html": "<p>See invite and notes.</p>",
+                "reply_to": [],
+                "subject": "Event Invite",
+                "tags": [],
+                "text": null,
+                "to": [
+                    "recipient@example.com"
+                ],
+                "attachments": [
+                    {
+                        "content_type": "text/plain",
+                        "content": "TWVldGluZyBub3RlcyBsaW5lIDEKTGluZSAyCg==",
+                        "filename": "notes.txt"
+                    },
+                    {
+                        "content_type": "text/calendar",
+                        "content": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR",
+                        "filename": "invite.ics"
+                    }
+                ]
+            },
+            "sent_options": [],
+            "resend_email_id_header": "em_sent_01",
+            "error": null
+        },
+        {
+            "id": "transport-inline-attachment-cid",
+            "input": {
+                "id": "transport-inline-attachment-cid",
+                "from": "sender@example.com",
+                "to": [
+                    "recipient@example.com"
+                ],
+                "subject": "Logo Preview",
+                "html": "<img src=\"cid:logo-cid@example.com\">",
+                "attachments": [
+                    {
+                        "filename": "logo.png",
+                        "content_type": "image/png",
+                        "body": "PNGDATA",
+                        "inline": true,
+                        "content_id": "logo-cid@example.com"
+                    }
+                ]
+            },
+            "sent_params": {
+                "bcc": [],
+                "cc": [],
+                "from": "sender@example.com",
+                "headers": [],
+                "html": "<img src=\"cid:logo-cid@example.com\">",
+                "reply_to": [],
+                "subject": "Logo Preview",
+                "tags": [],
+                "text": null,
+                "to": [
+                    "recipient@example.com"
+                ],
+                "attachments": [
+                    {
+                        "content_type": "image/png",
+                        "content": "UE5HREFUQQ==",
+                        "filename": "logo.png",
+                        "content_id": "logo-cid@example.com"
+                    }
+                ]
+            },
+            "sent_options": [],
+            "resend_email_id_header": "em_sent_01",
+            "error": null
+        },
+        {
+            "id": "transport-api-error-throws",
+            "input": {
+                "id": "transport-api-error-throws",
+                "from": "sender@example.com",
+                "to": [
+                    "recipient@example.com"
+                ],
+                "subject": "Fail Test",
+                "text": "Should fail",
+                "mock_error": {
+                    "statusCode": 422,
+                    "message": "Invalid from address",
+                    "name": "validation_error"
+                }
+            },
+            "sent_params": {
+                "bcc": [],
+                "cc": [],
+                "from": "sender@example.com",
+                "headers": [],
+                "html": null,
+                "reply_to": [],
+                "subject": "Fail Test",
+                "tags": [],
+                "text": "Should fail",
+                "to": [
+                    "recipient@example.com"
+                ],
+                "attachments": []
+            },
+            "sent_options": [],
+            "resend_email_id_header": null,
+            "error": "Request to the Resend API failed. Reason: Invalid from address"
+        }
+    ],
+    "controller_cases": [
+        {
+            "id": "webhook-event-contact-created",
+            "event_type": "contact.created",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\ContactCreated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "contact.created",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-contact-deleted",
+            "event_type": "contact.deleted",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\ContactDeleted",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "contact.deleted",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-contact-topics-updated",
+            "event_type": "contact.topics.updated",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\ContactTopicsUpdated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "contact.topics.updated",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-contact-updated",
+            "event_type": "contact.updated",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\ContactUpdated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "contact.updated",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-domain-created",
+            "event_type": "domain.created",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\DomainCreated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "domain.created",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-domain-deleted",
+            "event_type": "domain.deleted",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\DomainDeleted",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "domain.deleted",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-domain-updated",
+            "event_type": "domain.updated",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\DomainUpdated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "domain.updated",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-email-bounced",
+            "event_type": "email.bounced",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\EmailBounced",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "email.bounced",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-email-clicked",
+            "event_type": "email.clicked",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\EmailClicked",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "email.clicked",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-email-complained",
+            "event_type": "email.complained",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\EmailComplained",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "email.complained",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-email-delivered",
+            "event_type": "email.delivered",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\EmailDelivered",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "email.delivered",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-email-delivery-delayed",
+            "event_type": "email.delivery_delayed",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\EmailDeliveryDelayed",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "email.delivery_delayed",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-email-failed",
+            "event_type": "email.failed",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\EmailFailed",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "email.failed",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-email-opened",
+            "event_type": "email.opened",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\EmailOpened",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "email.opened",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-email-received",
+            "event_type": "email.received",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\EmailReceived",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "email.received",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-email-scheduled",
+            "event_type": "email.scheduled",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\EmailScheduled",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "email.scheduled",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-email-sent",
+            "event_type": "email.sent",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\EmailSent",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "email.sent",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-email-suppressed",
+            "event_type": "email.suppressed",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\EmailSuppressed",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "email.suppressed",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-created",
+            "event_type": "inbox.created",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxCreated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.created",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-deleted",
+            "event_type": "inbox.deleted",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxDeleted",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.deleted",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-draft-created",
+            "event_type": "inbox.draft.created",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxDraftCreated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.draft.created",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-draft-deleted",
+            "event_type": "inbox.draft.deleted",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxDraftDeleted",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.draft.deleted",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-draft-sent",
+            "event_type": "inbox.draft.sent",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxDraftSent",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.draft.sent",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-draft-updated",
+            "event_type": "inbox.draft.updated",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxDraftUpdated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.draft.updated",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-email-received",
+            "event_type": "inbox.email.received",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxEmailReceived",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.email.received",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-email-sent",
+            "event_type": "inbox.email.sent",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxEmailSent",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.email.sent",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-thread-assigned",
+            "event_type": "inbox.thread.assigned",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxThreadAssigned",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.thread.assigned",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-thread-created",
+            "event_type": "inbox.thread.created",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxThreadCreated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.thread.created",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-thread-folder-updated",
+            "event_type": "inbox.thread.folder.updated",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxThreadFolderUpdated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.thread.folder.updated",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-thread-labels-updated",
+            "event_type": "inbox.thread.labels.updated",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxThreadLabelsUpdated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.thread.labels.updated",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-thread-unassigned",
+            "event_type": "inbox.thread.unassigned",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxThreadUnassigned",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.thread.unassigned",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-inbox-updated",
+            "event_type": "inbox.updated",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\InboxUpdated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "inbox.updated",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-suppression-added",
+            "event_type": "suppression.added",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\SuppressionAdded",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "suppression.added",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-suppression-removed",
+            "event_type": "suppression.removed",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\SuppressionRemoved",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "suppression.removed",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-topic-created",
+            "event_type": "topic.created",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\TopicCreated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "topic.created",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-topic-deleted",
+            "event_type": "topic.deleted",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\TopicDeleted",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "topic.deleted",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-event-topic-updated",
+            "event_type": "topic.updated",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\TopicUpdated",
+                    "payload": {
+                        "id": "re_evt_01",
+                        "type": "topic.updated",
+                        "data": {
+                            "email_id": "em_01"
+                        }
+                    },
+                    "headers": {
+                        "svix-id": "msg_123456789",
+                        "svix-timestamp": "1750000000",
+                        "svix-signature": "v1,exampleSignature"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "webhook-controller-no-svix-headers",
+            "request_body": "{\"id\":\"re_evt_02\",\"type\":\"email.sent\"}",
+            "status": 200,
+            "body": "Webhook handled",
+            "dispatched": [
+                {
+                    "event": "Resend\\Laravel\\Events\\EmailSent",
+                    "payload": {
+                        "id": "re_evt_02",
+                        "type": "email.sent"
+                    },
+                    "headers": []
+                }
+            ]
+        },
+        {
+            "id": "webhook-controller-unknown-event",
+            "request_body": "{\"id\":\"re_evt_03\",\"type\":\"email.unknown_future_event\"}",
+            "status": 200,
+            "body": "",
+            "dispatched": []
+        },
+        {
+            "id": "webhook-controller-invalid-json",
+            "request_body": "{not-json",
+            "status": 400,
+            "body": "Invalid payload",
+            "dispatched": []
+        },
+        {
+            "id": "webhook-controller-missing-type",
+            "request_body": "{\"id\":\"re_evt_04\"}",
+            "status": 400,
+            "body": "Invalid payload",
+            "dispatched": []
+        }
+    ],
+    "middleware_cases": [
+        {
+            "id": "webhook-middleware-valid-signature",
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "now": 1750000000,
+            "payload": "{\"type\":\"email.delivered\",\"data\":{\"email_id\":\"em_mw_01\"}}",
+            "headers": {
+                "svix-id": "msg_mw_01",
+                "svix-timestamp": "1750000000",
+                "svix-signature": "v1,vgfEhj7bU+yD3j8Eow3p4TkPjSaoL/MHXOoFwdY4wSk="
+            },
+            "status": 200,
+            "body": "OK",
+            "error": null
+        },
+        {
+            "id": "webhook-middleware-invalid-signature",
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "now": 1750000000,
+            "payload": "{\"type\":\"email.delivered\",\"data\":{\"email_id\":\"em_mw_01\"}}",
+            "headers": {
+                "svix-id": "msg_mw_01",
+                "svix-timestamp": "1750000000",
+                "svix-signature": "v1,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+            },
+            "status": 403,
+            "body": null,
+            "error": "No signatures found matching the expected signature"
+        },
+        {
+            "id": "webhook-middleware-stale-timestamp",
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "tolerance": 300,
+            "now": 1750000000,
+            "payload": "{\"type\":\"email.delivered\",\"data\":{\"email_id\":\"em_mw_01\"}}",
+            "headers": {
+                "svix-id": "msg_mw_02",
+                "svix-timestamp": "1749999600",
+                "svix-signature": "v1,axQGJ6OmCAZAdOzX5w3QJZsE5rjpf5/RaZuKAcSMENY="
+            },
+            "status": 403,
+            "body": null,
+            "error": "Message timestamp too old"
+        }
+    ]
+}

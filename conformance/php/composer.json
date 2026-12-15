@@ -1,13 +1,16 @@
 {
     "name": "bowerbird-si/laravel-rust-resend-conformance",
-    "description": "The PHP oracle for laravel-rust-resend's conformance fixtures.",
+    "description": "Pinned PHP oracle for laravel-rust-resend conformance fixtures.",
     "type": "project",
     "license": "MIT",
     "require": {
-        "php": "^8.4",
-        "resend/resend-laravel": "v1.7.0"
+        "php": "^8.5",
+        "laravel/framework": "^13.0",
+        "resend/resend-laravel": "1.7.0",
+        "resend/resend-php": "1.20.0"
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "allow-plugins": {}
     }
 }

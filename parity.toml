@@ -5,7 +5,7 @@ schema = 1
 [upstream]
 package = "resend/resend-laravel"
 version = "1.7.0"
-commit = "7d046f4bdf13f4ffd16ee82a8a76c71c23b88015"     # the full commit SHA of that release
+commit = "7d046f4bdf13f4ffd16ee82a8a76c71c23b88015"
 license = "MIT"
 url = "https://github.com/resend/resend-laravel"
 
@@ -15,8 +15,13 @@ image = "dunglas/frankenphp:1.13.1-php8.5-bookworm@sha256:0e36938ef0ec00d872c1cb
 php = "8.5"
 
 [environment.packages]
+"guzzlehttp/guzzle" = "8.7.0"
+"guzzlehttp/psr7" = "3.6.1"
+"laravel/framework" = "v13.46.0"
 "resend/resend-laravel" = "v1.7.0"
 "resend/resend-php" = "v1.20.0"
+"symfony/mailer" = "v8.2.1"
+"symfony/mime" = "v8.2.1"
 
 [regenerate]
 setup = "install-php-extensions @composer >/dev/null"
@@ -24,19 +29,285 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 0
+count = 234
 source = "self"
 
 [parity]
 level = "partial"
 verified = 2026-12-15
 
-# One row per upstream ability, all `planned` at first. Mark at least one row core = true.
-# A covered ability names specific tests or cases, for example:
-# tests = ["tests/limit.rs::multibyte_ellipsis", "conformance/cases/str.json#limit-multibyte"]
-# See the php-parity skill.
+# ---------------------------------------------------------------------------
+# Client core (resend/resend-php v1.20.0)
+# ---------------------------------------------------------------------------
+
 [[ability]]
-id = "example"
-upstream = "Replace with the first ability of resend/resend-laravel"
+id = "client.base_uri"
+upstream = "Resend\\ValueObjects\\Transporter\\BaseUri::from() and RESEND_BASE_URL resolution"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.auth_and_headers"
+upstream = "Resend\\ValueObjects\\Transporter\\Headers (Bearer Authorization, User-Agent, Content-Type, Idempotency-Key)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "client.errors"
+upstream = "Resend\\Transporters\\HttpTransporter JSON ErrorException, UnserializableResponse, TransporterException, and empty ID validation"
+status = "planned"
+core = true
+
+# ---------------------------------------------------------------------------
+# Resend API services (resend/resend-php v1.20.0)
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "emails.send"
+upstream = "Resend\\Service\\Email::send() / create() (incl. scheduled_at, attachments, headers, tags, idempotency_key)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "emails.crud"
+upstream = "Resend\\Service\\Email::{get, list, update, cancel, share}()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "emails.metrics"
+upstream = "Resend\\Service\\Email::metrics() with filter formatting and email/broadcast dimension conflict validation"
+status = "planned"
+core = false
+
+[[ability]]
+id = "emails.attachments"
+upstream = "Resend\\Service\\Emails\\Attachment::{get, list}()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "emails.receiving"
+upstream = "Resend\\Service\\Emails\\Receiving::{get, list}() and Receiving\\Attachment::{get, list}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "batch.send"
+upstream = "Resend\\Service\\Batch::{send, create}() with x-batch-validation and Idempotency-Key"
+status = "planned"
+core = true
+
+[[ability]]
+id = "domains.crud"
+upstream = "Resend\\Service\\Domain::{create, get, list, update, remove, verify}()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "domains.claims_and_forge"
+upstream = "Resend\\Service\\Domains\\Claim::{create, get, verify}() and Forge::enable()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "api_keys.crud"
+upstream = "Resend\\Service\\ApiKey::{create, list, update, remove}()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "audiences.crud"
+upstream = "Resend\\Service\\Audience::{create, get, list, remove}()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "contacts.crud"
+upstream = "Resend\\Service\\Contact::{create, get, list, update, remove}() (incl. segment_id filter)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "contacts.imports"
+upstream = "Resend\\Service\\Contacts\\Import::{create, get, list}() (incl. multipart upload)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "contacts.segments_and_topics"
+upstream = "Resend\\Service\\Contacts\\Segment::{add, list, remove}() and Contacts\\Topic::{list, get, update}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "contact_properties.crud"
+upstream = "Resend\\Service\\ContactProperty::{create, get, list, update, remove}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "segments.crud"
+upstream = "Resend\\Service\\Segment::{create, get, list, update, remove}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "topics.crud"
+upstream = "Resend\\Service\\Topic::{create, get, list, update, remove}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "broadcasts.crud"
+upstream = "Resend\\Service\\Broadcast::{create, get, list, recipients, update, send, cancel, duplicate, remove}() and ClickedLink::list()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "templates.crud"
+upstream = "Resend\\Service\\Template::{create, get, list, update, remove, publish, duplicate}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "webhooks.crud"
+upstream = "Resend\\Service\\Webhook::{create, get, list, update, remove, rotateSigningSecret}()"
+status = "planned"
+core = true
+
+[[ability]]
+id = "webhooks.events"
+upstream = "Resend\\Service\\Webhooks\\Event::{list, get, replay}() and EventAttempt::list()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "webhooks.verify"
+upstream = "Resend\\WebhookSignature::verify() and Service\\Webhook::verify() (Svix HMAC-SHA256, whsec_ prefix, tolerance, multiple signatures)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "automations.crud"
+upstream = "Resend\\Service\\Automation::{create, get, list, update, remove, duplicate, stop}() and Automations\\Run::{get, list}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "events.crud"
+upstream = "Resend\\Service\\Event::{create, get, list, update, remove, send}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "inboxes.crud"
+upstream = "Resend\\Service\\Inbox::{create, get, list, update, remove}() with percent-encoded email identifiers"
+status = "planned"
+core = false
+
+[[ability]]
+id = "inboxes.agent"
+upstream = "Resend\\Service\\Inboxes\\Agent::{get, update}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "inboxes.drafts"
+upstream = "Resend\\Service\\Inboxes\\Draft::{list, create, get, update, remove, send}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "inboxes.labels"
+upstream = "Resend\\Service\\Inboxes\\Label::{list, create, update, remove}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "inboxes.threads"
+upstream = "Resend\\Service\\Inboxes\\Thread::{list, search, get, update, remove}(), Threads\\Email::{list, get, reply, forward}(), and Threads\\Label::{add, set, remove}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "logs.read"
+upstream = "Resend\\Service\\Log::{get, list}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "suppressions.crud"
+upstream = "Resend\\Service\\Suppression::{get, add, list, remove}() and Suppressions\\Batch::{add, remove}()"
+status = "planned"
+core = false
+
+[[ability]]
+id = "usage.get"
+upstream = "Resend\\Service\\Usage::get()"
+status = "planned"
+core = false
+
+# ---------------------------------------------------------------------------
+# Laravel adapter (resend/resend-laravel v1.7.0)
+# ---------------------------------------------------------------------------
+
+[[ability]]
+id = "config.api_key"
+upstream = "config('resend.api_key') / RESEND_API_KEY with services.resend.key fallback and ApiKeyIsMissing error"
+status = "planned"
+core = true
+
+[[ability]]
+id = "config.routes_and_path"
+upstream = "config('resend.routes', 'resend.domain', 'resend.path', 'resend.middleware')"
+status = "planned"
+core = true
+
+[[ability]]
+id = "config.webhook"
+upstream = "config('resend.webhook.secret') / RESEND_WEBHOOK_SECRET and config('resend.webhook.tolerance') (default 300)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "provider.register_and_boot"
+upstream = "ResendServiceProvider registers client singleton, extends mail with 'resend', and mounts webhook route"
+status = "planned"
+core = true
+
+[[ability]]
+id = "provider.publish_config"
+upstream = "ResendServiceProvider publishes config/resend.php via vendor:publish --tag=resend-config"
+status = "planned"
+core = false
+
+[[ability]]
+id = "facade.resend"
+upstream = "Resend\\Laravel\\Facades\\Resend facade accessor for the bound Resend client"
+status = "planned"
+core = true
+
+[[ability]]
+id = "mail.transport"
+upstream = "ResendTransportFactory sends emails with headers, tags, idempotency key, attachments, inline CID, and error propagation"
+status = "planned"
+core = true
+
+[[ability]]
+id = "webhook.middleware"
+upstream = "VerifyWebhookSignature middleware verifies Svix headers and aborts 403 on failure"
+status = "planned"
+core = true
+
+[[ability]]
+id = "webhook.controller"
+upstream = "WebhookController::handleWebhook validates JSON payload (400), dispatches typed events (200), forwards svix-* headers, and ignores unknown event types"
+status = "planned"
+core = true
+
+[[ability]]
+id = "webhook.events"
+upstream = "All 37 Resend\\Laravel\\Events\\* webhook event classes with payload and Svix headers"
 status = "planned"
 core = true

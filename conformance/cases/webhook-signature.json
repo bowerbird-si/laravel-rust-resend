@@ -1,0 +1,187 @@
+{
+  "schema": 1,
+  "now": 1750000000,
+  "cases": [
+    {
+      "id": "webhook-verify-valid-raw-secret",
+      "secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_2KWPBgLlAfxdpx2AI54pPJ85f4W",
+      "timestamp_offset": 0,
+      "payload": "{\"type\":\"email.delivered\",\"data\":{\"email_id\":\"em_123\"}}",
+      "tolerance": 300,
+      "mode": "valid"
+    },
+    {
+      "id": "webhook-verify-valid-whsec-prefix",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_whsec_prefix",
+      "timestamp_offset": 0,
+      "payload": "{\"type\":\"email.sent\",\"data\":{\"email_id\":\"em_124\"}}",
+      "tolerance": 300,
+      "mode": "valid"
+    },
+    {
+      "id": "webhook-verify-multiple-signatures-second-matches",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_multi_sig",
+      "timestamp_offset": 0,
+      "payload": "{\"type\":\"email.bounced\",\"data\":{\"email_id\":\"em_125\"}}",
+      "tolerance": 300,
+      "mode": "prepend_wrong_v1"
+    },
+    {
+      "id": "webhook-verify-ignores-non-v1-version",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_v2_and_v1",
+      "timestamp_offset": 0,
+      "payload": "{\"type\":\"email.opened\",\"data\":{\"email_id\":\"em_126\"}}",
+      "tolerance": 300,
+      "mode": "prepend_v2"
+    },
+    {
+      "id": "webhook-verify-only-non-v1-rejected",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_only_v2",
+      "timestamp_offset": 0,
+      "payload": "{\"type\":\"email.clicked\",\"data\":{\"email_id\":\"em_127\"}}",
+      "tolerance": 300,
+      "mode": "only_v2"
+    },
+    {
+      "id": "webhook-verify-wrong-signature",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_wrong_sig",
+      "timestamp_offset": 0,
+      "payload": "{\"type\":\"email.sent\"}",
+      "tolerance": 300,
+      "mode": "wrong_signature"
+    },
+    {
+      "id": "webhook-verify-wrong-secret",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "svix_id": "msg_wrong_secret",
+      "timestamp_offset": 0,
+      "payload": "{\"type\":\"email.sent\"}",
+      "tolerance": 300,
+      "mode": "valid"
+    },
+    {
+      "id": "webhook-verify-tampered-payload",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_tampered",
+      "timestamp_offset": 0,
+      "payload": "{\"type\":\"email.sent\",\"tampered\":false}",
+      "tampered_payload": "{\"type\":\"email.sent\",\"tampered\":true}",
+      "tolerance": 300,
+      "mode": "valid"
+    },
+    {
+      "id": "webhook-verify-missing-svix-id",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_missing_id",
+      "timestamp_offset": 0,
+      "payload": "{\"type\":\"email.sent\"}",
+      "tolerance": 300,
+      "mode": "omit_svix_id"
+    },
+    {
+      "id": "webhook-verify-missing-svix-timestamp",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_missing_ts",
+      "timestamp_offset": 0,
+      "payload": "{\"type\":\"email.sent\"}",
+      "tolerance": 300,
+      "mode": "omit_svix_timestamp"
+    },
+    {
+      "id": "webhook-verify-missing-svix-signature",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_missing_sig",
+      "timestamp_offset": 0,
+      "payload": "{\"type\":\"email.sent\"}",
+      "tolerance": 300,
+      "mode": "omit_svix_signature"
+    },
+    {
+      "id": "webhook-verify-invalid-timestamp-non-numeric",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_bad_ts",
+      "timestamp_raw": "September",
+      "payload": "{\"type\":\"email.sent\"}",
+      "tolerance": 300,
+      "mode": "raw_timestamp"
+    },
+    {
+      "id": "webhook-verify-timestamp-too-old",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_too_old",
+      "timestamp_offset": -301,
+      "payload": "{\"type\":\"email.sent\"}",
+      "tolerance": 300,
+      "mode": "valid"
+    },
+    {
+      "id": "webhook-verify-timestamp-too-new",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_too_new",
+      "timestamp_offset": 301,
+      "payload": "{\"type\":\"email.sent\"}",
+      "tolerance": 300,
+      "mode": "valid"
+    },
+    {
+      "id": "webhook-verify-timestamp-boundary-old-accepted",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_boundary_old",
+      "timestamp_offset": -300,
+      "payload": "{\"type\":\"email.sent\"}",
+      "tolerance": 300,
+      "mode": "valid"
+    },
+    {
+      "id": "webhook-verify-timestamp-boundary-new-accepted",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_boundary_new",
+      "timestamp_offset": 300,
+      "payload": "{\"type\":\"email.sent\"}",
+      "tolerance": 300,
+      "mode": "valid"
+    },
+    {
+      "id": "webhook-verify-custom-tolerance-rejected",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_custom_tol_old",
+      "timestamp_offset": -60,
+      "payload": "{\"type\":\"email.sent\"}",
+      "tolerance": 30,
+      "mode": "valid"
+    },
+    {
+      "id": "webhook-verify-custom-tolerance-accepted",
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "signing_secret": "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "svix_id": "msg_custom_tol_ok",
+      "timestamp_offset": -30,
+      "payload": "{\"type\":\"email.sent\"}",
+      "tolerance": 30,
+      "mode": "valid"
+    }
+  ]
+}

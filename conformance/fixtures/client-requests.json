@@ -1,0 +1,3345 @@
+{
+    "schema": 1,
+    "base_uri_cases": [
+        {
+            "id": "base-uri-bare-host",
+            "input": "api.resend.com",
+            "normalized": "https://api.resend.com/"
+        },
+        {
+            "id": "base-uri-https-no-slash",
+            "input": "https://api.resend.com",
+            "normalized": "https://api.resend.com/"
+        },
+        {
+            "id": "base-uri-https-with-slash",
+            "input": "https://api.example.com/v1/",
+            "normalized": "https://api.example.com/v1/"
+        },
+        {
+            "id": "base-uri-http-local",
+            "input": "http://127.0.0.1:8080",
+            "normalized": "http://127.0.0.1:8080/"
+        }
+    ],
+    "cases": [
+        {
+            "id": "emails-send-basic",
+            "service": "emails",
+            "method": "send",
+            "args": [
+                {
+                    "from": "Sender <sender@example.com>",
+                    "to": [
+                        "recipient@example.com"
+                    ],
+                    "subject": "Hello",
+                    "html": "<p>Hello world</p>",
+                    "text": "Hello world"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/emails",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "from": "Sender <sender@example.com>",
+                    "to": [
+                        "recipient@example.com"
+                    ],
+                    "subject": "Hello",
+                    "html": "<p>Hello world</p>",
+                    "text": "Hello world"
+                }
+            }
+        },
+        {
+            "id": "emails-send-scheduled-with-idempotency-and-attachments",
+            "service": "emails",
+            "method": "send",
+            "args": [
+                {
+                    "from": "sender@example.com",
+                    "to": [
+                        "recipient@example.com"
+                    ],
+                    "cc": [
+                        "cc@example.com"
+                    ],
+                    "bcc": [
+                        "bcc@example.com"
+                    ],
+                    "reply_to": "reply@example.com",
+                    "subject": "Scheduled Report",
+                    "html": "<p>Report</p>",
+                    "scheduled_at": "2026-12-20T10:00:00Z",
+                    "headers": {
+                        "X-Entity-Ref-ID": "rpt-001"
+                    },
+                    "tags": [
+                        {
+                            "name": "category",
+                            "value": "report"
+                        }
+                    ],
+                    "attachments": [
+                        {
+                            "filename": "report.txt",
+                            "content": "SGVsbG8=",
+                            "content_type": "text/plain"
+                        }
+                    ]
+                },
+                {
+                    "idempotency_key": "idem-report-001"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/emails",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "idempotency-key": "idem-report-001",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "from": "sender@example.com",
+                    "to": [
+                        "recipient@example.com"
+                    ],
+                    "cc": [
+                        "cc@example.com"
+                    ],
+                    "bcc": [
+                        "bcc@example.com"
+                    ],
+                    "reply_to": "reply@example.com",
+                    "subject": "Scheduled Report",
+                    "html": "<p>Report</p>",
+                    "scheduled_at": "2026-12-20T10:00:00Z",
+                    "headers": {
+                        "X-Entity-Ref-ID": "rpt-001"
+                    },
+                    "tags": [
+                        {
+                            "name": "category",
+                            "value": "report"
+                        }
+                    ],
+                    "attachments": [
+                        {
+                            "filename": "report.txt",
+                            "content": "SGVsbG8=",
+                            "content_type": "text/plain"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "emails-get",
+            "service": "emails",
+            "method": "get",
+            "args": [
+                "em_0123456789"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/emails/em_0123456789",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "emails-list-paginated-and-filtered",
+            "service": "emails",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 20,
+                    "after": "em_prev",
+                    "ignored_param": "drop_me"
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/emails",
+                "query": "limit=20&after=em_prev",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "emails-update",
+            "service": "emails",
+            "method": "update",
+            "args": [
+                "em_0123456789",
+                {
+                    "scheduled_at": "2026-12-21T12:00:00Z"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/emails/em_0123456789",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "scheduled_at": "2026-12-21T12:00:00Z"
+                }
+            }
+        },
+        {
+            "id": "emails-cancel",
+            "service": "emails",
+            "method": "cancel",
+            "args": [
+                "em_0123456789"
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/emails/em_0123456789/cancel",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": []
+            }
+        },
+        {
+            "id": "emails-share",
+            "service": "emails",
+            "method": "share",
+            "args": [
+                "em_0123456789",
+                {
+                    "expires_in": "24h"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/emails/em_0123456789/share",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "expires_in": "24h"
+                }
+            }
+        },
+        {
+            "id": "emails-metrics-query",
+            "service": "emails",
+            "method": "metrics",
+            "args": [
+                {
+                    "start_date": "2026-12-01",
+                    "end_date": "2026-12-15",
+                    "timezone": "UTC",
+                    "granularity": "daily",
+                    "metrics": [
+                        "sent",
+                        "delivered",
+                        "bounced"
+                    ],
+                    "dimensions": [
+                        "period",
+                        "domain"
+                    ],
+                    "domain_id": [
+                        "dom_1",
+                        "dom_2"
+                    ]
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/emails/metrics",
+                "query": "start_date=2026-12-01&end_date=2026-12-15&timezone=UTC&granularity=daily&metrics=sent%2Cdelivered%2Cbounced&dimensions=period%2Cdomain&domain_id=dom_1%2Cdom_2",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "emails-metrics-conflict-error",
+            "service": "emails",
+            "method": "metrics",
+            "args": [
+                {
+                    "dimensions": [
+                        "email",
+                        "broadcast"
+                    ]
+                }
+            ],
+            "error": {
+                "class": "InvalidArgumentException",
+                "message": "The `broadcast` dimension/`broadcast_id` filter cannot be combined with the `email` dimension/`email_id` filter."
+            }
+        },
+        {
+            "id": "emails-attachments-get",
+            "service": "emails.attachments",
+            "method": "get",
+            "args": [
+                "em_0123456789",
+                "att_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/emails/em_0123456789/attachments/att_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "emails-attachments-list",
+            "service": "emails.attachments",
+            "method": "list",
+            "args": [
+                "em_0123456789",
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/emails/em_0123456789/attachments",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "emails-receiving-get",
+            "service": "emails.receiving",
+            "method": "get",
+            "args": [
+                "rx_0123456789"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/emails/receiving/rx_0123456789",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "emails-receiving-list",
+            "service": "emails.receiving",
+            "method": "list",
+            "args": [
+                {
+                    "to": [
+                        "inbox1@example.com",
+                        "inbox2@example.com"
+                    ],
+                    "start_date": "2026-12-01",
+                    "end_date": "2026-12-15",
+                    "limit": 25
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/emails/receiving",
+                "query": "to=inbox1%40example.com%2Cinbox2%40example.com&start_date=2026-12-01&end_date=2026-12-15&limit=25",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "emails-receiving-attachments-get",
+            "service": "emails.receiving.attachments",
+            "method": "get",
+            "args": [
+                "rx_0123456789",
+                "att_rx_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/emails/receiving/rx_0123456789/attachments/att_rx_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "emails-receiving-attachments-list",
+            "service": "emails.receiving.attachments",
+            "method": "list",
+            "args": [
+                "rx_0123456789",
+                {
+                    "limit": 5
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/emails/receiving/rx_0123456789/attachments",
+                "query": "limit=5",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "batch-send-default-strict",
+            "service": "batch",
+            "method": "send",
+            "args": [
+                [
+                    {
+                        "from": "sender@example.com",
+                        "to": [
+                            "one@example.com"
+                        ],
+                        "subject": "Batch 1",
+                        "html": "<p>One</p>"
+                    },
+                    {
+                        "from": "sender@example.com",
+                        "to": [
+                            "two@example.com"
+                        ],
+                        "subject": "Batch 2",
+                        "html": "<p>Two</p>"
+                    }
+                ]
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/emails/batch",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0",
+                    "x-batch-validation": "strict"
+                },
+                "body": [
+                    {
+                        "from": "sender@example.com",
+                        "to": [
+                            "one@example.com"
+                        ],
+                        "subject": "Batch 1",
+                        "html": "<p>One</p>"
+                    },
+                    {
+                        "from": "sender@example.com",
+                        "to": [
+                            "two@example.com"
+                        ],
+                        "subject": "Batch 2",
+                        "html": "<p>Two</p>"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "batch-create-permissive-idempotent",
+            "service": "batch",
+            "method": "create",
+            "args": [
+                [
+                    {
+                        "from": "sender@example.com",
+                        "to": [
+                            "one@example.com"
+                        ],
+                        "subject": "Batch 1",
+                        "text": "One"
+                    }
+                ],
+                {
+                    "idempotency_key": "idem-batch-001",
+                    "batch_validation": "permissive"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/emails/batch",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "idempotency-key": "idem-batch-001",
+                    "user-agent": "resend-php/1.20.0",
+                    "x-batch-validation": "permissive"
+                },
+                "body": [
+                    {
+                        "from": "sender@example.com",
+                        "to": [
+                            "one@example.com"
+                        ],
+                        "subject": "Batch 1",
+                        "text": "One"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "domains-create",
+            "service": "domains",
+            "method": "create",
+            "args": [
+                {
+                    "name": "mail.example.com",
+                    "region": "eu-west-1"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/domains",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "mail.example.com",
+                    "region": "eu-west-1"
+                }
+            }
+        },
+        {
+            "id": "domains-get",
+            "service": "domains",
+            "method": "get",
+            "args": [
+                "dom_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/domains/dom_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "domains-list",
+            "service": "domains",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/domains",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "domains-update",
+            "service": "domains",
+            "method": "update",
+            "args": [
+                "dom_01",
+                {
+                    "open_tracking": true,
+                    "click_tracking": false
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/domains/dom_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "open_tracking": true,
+                    "click_tracking": false
+                }
+            }
+        },
+        {
+            "id": "domains-remove",
+            "service": "domains",
+            "method": "remove",
+            "args": [
+                "dom_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/domains/dom_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "domains-verify-default",
+            "service": "domains",
+            "method": "verify",
+            "args": [
+                "dom_01"
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/domains/dom_01/verify",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": []
+            }
+        },
+        {
+            "id": "domains-verify-with-params",
+            "service": "domains",
+            "method": "verify",
+            "args": [
+                "dom_01",
+                {
+                    "force": true
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/domains/dom_01/verify",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "force": true
+                }
+            }
+        },
+        {
+            "id": "domains-claims-create",
+            "service": "domains.claims",
+            "method": "create",
+            "args": [
+                {
+                    "domain": "mail.example.com"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/domains/claims",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "domain": "mail.example.com"
+                }
+            }
+        },
+        {
+            "id": "domains-claims-get",
+            "service": "domains.claims",
+            "method": "get",
+            "args": [
+                "dom_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/domains/dom_01/claims",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "domains-claims-verify",
+            "service": "domains.claims",
+            "method": "verify",
+            "args": [
+                "dom_01"
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/domains/dom_01/claims/verify",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": []
+            }
+        },
+        {
+            "id": "domains-forge-enable",
+            "service": "domains.forge",
+            "method": "enable",
+            "args": [
+                "dom_01",
+                {
+                    "enabled": true
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/domains/dom_01/forge",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "enabled": true
+                }
+            }
+        },
+        {
+            "id": "api-keys-create",
+            "service": "apiKeys",
+            "method": "create",
+            "args": [
+                {
+                    "name": "Staging Key",
+                    "permission": "sending_access"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/api-keys",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "Staging Key",
+                    "permission": "sending_access"
+                }
+            }
+        },
+        {
+            "id": "api-keys-list",
+            "service": "apiKeys",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 25
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/api-keys",
+                "query": "limit=25",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "api-keys-update",
+            "service": "apiKeys",
+            "method": "update",
+            "args": [
+                "key_01",
+                {
+                    "name": "Renamed Key"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/api-keys/key_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "Renamed Key"
+                }
+            }
+        },
+        {
+            "id": "api-keys-remove",
+            "service": "apiKeys",
+            "method": "remove",
+            "args": [
+                "key_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/api-keys/key_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "audiences-create",
+            "service": "audiences",
+            "method": "create",
+            "args": [
+                {
+                    "name": "Newsletter"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/audiences",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "Newsletter"
+                }
+            }
+        },
+        {
+            "id": "audiences-get",
+            "service": "audiences",
+            "method": "get",
+            "args": [
+                "aud_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/audiences/aud_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "audiences-list",
+            "service": "audiences",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/audiences",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "audiences-remove",
+            "service": "audiences",
+            "method": "remove",
+            "args": [
+                "aud_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/audiences/aud_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "contacts-create",
+            "service": "contacts",
+            "method": "create",
+            "args": [
+                {
+                    "email": "jane@example.com",
+                    "first_name": "Jane",
+                    "last_name": "Placeholder",
+                    "unsubscribed": false
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/contacts",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "email": "jane@example.com",
+                    "first_name": "Jane",
+                    "last_name": "Placeholder",
+                    "unsubscribed": false
+                }
+            }
+        },
+        {
+            "id": "contacts-get-by-id",
+            "service": "contacts",
+            "method": "get",
+            "args": [
+                "ct_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/contacts/ct_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "contacts-get-by-email",
+            "service": "contacts",
+            "method": "get",
+            "args": [
+                "jane@example.com"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/contacts/jane@example.com",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "contacts-list-all",
+            "service": "contacts",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 50
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/contacts",
+                "query": "limit=50",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "contacts-list-by-segment",
+            "service": "contacts",
+            "method": "list",
+            "args": [
+                {
+                    "segment_id": "seg_01",
+                    "limit": 20
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/segments/seg_01/contacts",
+                "query": "limit=20",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "contacts-update",
+            "service": "contacts",
+            "method": "update",
+            "args": [
+                "ct_01",
+                {
+                    "unsubscribed": true
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/contacts/ct_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "unsubscribed": true
+                }
+            }
+        },
+        {
+            "id": "contacts-remove",
+            "service": "contacts",
+            "method": "remove",
+            "args": [
+                "ct_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/contacts/ct_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "contacts-imports-create",
+            "service": "contacts.imports",
+            "method": "create",
+            "args": [
+                {
+                    "file_contents": "email,first_name\njane@example.com,Jane\n",
+                    "segment_ids": [
+                        "seg_01"
+                    ]
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/contacts/imports",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "multipart/form-data; boundary=<BOUNDARY>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null,
+                "multipart_parts": [
+                    {
+                        "name": "segment_ids",
+                        "contents": "[\"seg_01\"]"
+                    },
+                    {
+                        "name": "file",
+                        "contents": "email,first_name\njane@example.com,Jane\n",
+                        "filename": "file"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "contacts-imports-get",
+            "service": "contacts.imports",
+            "method": "get",
+            "args": [
+                "imp_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/contacts/imports/imp_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "contacts-imports-list",
+            "service": "contacts.imports",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/contacts/imports",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "contacts-segments-add",
+            "service": "contacts.segments",
+            "method": "add",
+            "args": [
+                "ct_01",
+                "seg_01"
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/contacts/ct_01/segments/seg_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": []
+            }
+        },
+        {
+            "id": "contacts-segments-list",
+            "service": "contacts.segments",
+            "method": "list",
+            "args": [
+                "ct_01",
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/contacts/ct_01/segments",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "contacts-segments-remove",
+            "service": "contacts.segments",
+            "method": "remove",
+            "args": [
+                "ct_01",
+                "seg_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/contacts/ct_01/segments/seg_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "contacts-topics-list",
+            "service": "contacts.topics",
+            "method": "list",
+            "args": [
+                "ct_01",
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/contacts/ct_01/topics",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "contacts-topics-update",
+            "service": "contacts.topics",
+            "method": "update",
+            "args": [
+                "ct_01",
+                [
+                    {
+                        "id": "top_01",
+                        "subscription": "opt_in"
+                    }
+                ]
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/contacts/ct_01/topics",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": [
+                    {
+                        "id": "top_01",
+                        "subscription": "opt_in"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "contact-properties-create",
+            "service": "contactProperties",
+            "method": "create",
+            "args": [
+                {
+                    "key": "plan",
+                    "type": "string",
+                    "fallback_value": "free"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/contact-properties",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "key": "plan",
+                    "type": "string",
+                    "fallback_value": "free"
+                }
+            }
+        },
+        {
+            "id": "contact-properties-get",
+            "service": "contactProperties",
+            "method": "get",
+            "args": [
+                "prop_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/contact-properties/prop_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "contact-properties-list",
+            "service": "contactProperties",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/contact-properties",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "contact-properties-update",
+            "service": "contactProperties",
+            "method": "update",
+            "args": [
+                "prop_01",
+                {
+                    "fallback_value": "starter"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/contact-properties/prop_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "fallback_value": "starter"
+                }
+            }
+        },
+        {
+            "id": "contact-properties-remove",
+            "service": "contactProperties",
+            "method": "remove",
+            "args": [
+                "prop_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/contact-properties/prop_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "segments-create",
+            "service": "segments",
+            "method": "create",
+            "args": [
+                {
+                    "name": "Active Users"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/segments",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "Active Users"
+                }
+            }
+        },
+        {
+            "id": "segments-get",
+            "service": "segments",
+            "method": "get",
+            "args": [
+                "seg_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/segments/seg_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "segments-list",
+            "service": "segments",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/segments",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "segments-update",
+            "service": "segments",
+            "method": "update",
+            "args": [
+                "seg_01",
+                {
+                    "name": "Engaged Users"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/segments/seg_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "Engaged Users"
+                }
+            }
+        },
+        {
+            "id": "segments-remove",
+            "service": "segments",
+            "method": "remove",
+            "args": [
+                "seg_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/segments/seg_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "topics-create",
+            "service": "topics",
+            "method": "create",
+            "args": [
+                {
+                    "name": "Product Updates",
+                    "default_subscription": "opt_in"
+                },
+                {
+                    "idempotency_key": "idem-topic-01"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/topics",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "idempotency-key": "idem-topic-01",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "Product Updates",
+                    "default_subscription": "opt_in"
+                }
+            }
+        },
+        {
+            "id": "topics-get",
+            "service": "topics",
+            "method": "get",
+            "args": [
+                "top_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/topics/top_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "topics-list",
+            "service": "topics",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/topics",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "topics-update",
+            "service": "topics",
+            "method": "update",
+            "args": [
+                "top_01",
+                {
+                    "name": "Changelog"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/topics/top_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "Changelog"
+                }
+            }
+        },
+        {
+            "id": "topics-remove",
+            "service": "topics",
+            "method": "remove",
+            "args": [
+                "top_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/topics/top_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "broadcasts-create",
+            "service": "broadcasts",
+            "method": "create",
+            "args": [
+                {
+                    "segment_id": "seg_01",
+                    "from": "news@example.com",
+                    "subject": "Monthly Digest",
+                    "html": "<p>Digest</p>"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/broadcasts",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "segment_id": "seg_01",
+                    "from": "news@example.com",
+                    "subject": "Monthly Digest",
+                    "html": "<p>Digest</p>"
+                }
+            }
+        },
+        {
+            "id": "broadcasts-get",
+            "service": "broadcasts",
+            "method": "get",
+            "args": [
+                "bc_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/broadcasts/bc_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "broadcasts-list",
+            "service": "broadcasts",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/broadcasts",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "broadcasts-recipients",
+            "service": "broadcasts",
+            "method": "recipients",
+            "args": [
+                "bc_01",
+                {
+                    "type": "bounced",
+                    "email": "jane@example.com",
+                    "bounce_type": "permanent",
+                    "limit": 20
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/broadcasts/bc_01/recipients",
+                "query": "type=bounced&email=jane%40example.com&bounce_type=permanent&limit=20",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "broadcasts-update",
+            "service": "broadcasts",
+            "method": "update",
+            "args": [
+                "bc_01",
+                {
+                    "subject": "Updated Digest"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/broadcasts/bc_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "subject": "Updated Digest"
+                }
+            }
+        },
+        {
+            "id": "broadcasts-send",
+            "service": "broadcasts",
+            "method": "send",
+            "args": [
+                "bc_01",
+                {
+                    "scheduled_at": "in 1 min"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/broadcasts/bc_01/send",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "scheduled_at": "in 1 min"
+                }
+            }
+        },
+        {
+            "id": "broadcasts-cancel",
+            "service": "broadcasts",
+            "method": "cancel",
+            "args": [
+                "bc_01"
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/broadcasts/bc_01/cancel",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": []
+            }
+        },
+        {
+            "id": "broadcasts-duplicate",
+            "service": "broadcasts",
+            "method": "duplicate",
+            "args": [
+                "bc_01"
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/broadcasts/bc_01/duplicate",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": []
+            }
+        },
+        {
+            "id": "broadcasts-remove",
+            "service": "broadcasts",
+            "method": "remove",
+            "args": [
+                "bc_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/broadcasts/bc_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "broadcasts-clicked-links-list",
+            "service": "broadcasts.clickedLinks",
+            "method": "list",
+            "args": [
+                "bc_01",
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/broadcasts/bc_01/clicked-links",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "templates-create",
+            "service": "templates",
+            "method": "create",
+            "args": [
+                {
+                    "name": "Welcome",
+                    "html": "<p>Hello {{name}}</p>"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/templates",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "Welcome",
+                    "html": "<p>Hello {{name}}</p>"
+                }
+            }
+        },
+        {
+            "id": "templates-get",
+            "service": "templates",
+            "method": "get",
+            "args": [
+                "tpl_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/templates/tpl_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "templates-list",
+            "service": "templates",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/templates",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "templates-update",
+            "service": "templates",
+            "method": "update",
+            "args": [
+                "tpl_01",
+                {
+                    "name": "Welcome v2"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/templates/tpl_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "Welcome v2"
+                }
+            }
+        },
+        {
+            "id": "templates-remove",
+            "service": "templates",
+            "method": "remove",
+            "args": [
+                "tpl_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/templates/tpl_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "templates-publish",
+            "service": "templates",
+            "method": "publish",
+            "args": [
+                "tpl_01"
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/templates/tpl_01/publish",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": []
+            }
+        },
+        {
+            "id": "templates-duplicate",
+            "service": "templates",
+            "method": "duplicate",
+            "args": [
+                "tpl_01"
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/templates/tpl_01/duplicate",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": []
+            }
+        },
+        {
+            "id": "webhooks-create",
+            "service": "webhooks",
+            "method": "create",
+            "args": [
+                {
+                    "endpoint": "https://hooks.example.com/resend",
+                    "events": [
+                        "email.delivered",
+                        "email.bounced"
+                    ]
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/webhooks",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "endpoint": "https://hooks.example.com/resend",
+                    "events": [
+                        "email.delivered",
+                        "email.bounced"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "webhooks-get",
+            "service": "webhooks",
+            "method": "get",
+            "args": [
+                "wh_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/webhooks/wh_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "webhooks-list",
+            "service": "webhooks",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/webhooks",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "webhooks-update",
+            "service": "webhooks",
+            "method": "update",
+            "args": [
+                "wh_01",
+                {
+                    "status": "enabled"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/webhooks/wh_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "status": "enabled"
+                }
+            }
+        },
+        {
+            "id": "webhooks-remove",
+            "service": "webhooks",
+            "method": "remove",
+            "args": [
+                "wh_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/webhooks/wh_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "webhooks-rotate-signing-secret",
+            "service": "webhooks",
+            "method": "rotateSigningSecret",
+            "args": [
+                "wh_01"
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/webhooks/wh_01/signing-secret/rotate",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": []
+            }
+        },
+        {
+            "id": "webhooks-events-list",
+            "service": "webhooks.events",
+            "method": "list",
+            "args": [
+                "wh_01",
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/webhooks/wh_01/events",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "webhooks-events-get",
+            "service": "webhooks.events",
+            "method": "get",
+            "args": [
+                "wh_01",
+                "evt_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/webhooks/wh_01/events/evt_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "webhooks-events-replay",
+            "service": "webhooks.events",
+            "method": "replay",
+            "args": [
+                "wh_01",
+                "evt_01"
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/webhooks/wh_01/events/evt_01/replay",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": []
+            }
+        },
+        {
+            "id": "webhooks-events-attempts-list",
+            "service": "webhooks.events.attempts",
+            "method": "list",
+            "args": [
+                "wh_01",
+                "evt_01",
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/webhooks/wh_01/events/evt_01/attempts",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "automations-create",
+            "service": "automations",
+            "method": "create",
+            "args": [
+                {
+                    "name": "Onboarding",
+                    "status": "enabled"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/automations",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "Onboarding",
+                    "status": "enabled"
+                }
+            }
+        },
+        {
+            "id": "automations-get",
+            "service": "automations",
+            "method": "get",
+            "args": [
+                "auto_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/automations/auto_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "automations-list",
+            "service": "automations",
+            "method": "list",
+            "args": [
+                {
+                    "status": "enabled",
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/automations",
+                "query": "status=enabled&limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "automations-update",
+            "service": "automations",
+            "method": "update",
+            "args": [
+                "auto_01",
+                {
+                    "name": "Onboarding v2"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/automations/auto_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "Onboarding v2"
+                }
+            }
+        },
+        {
+            "id": "automations-remove",
+            "service": "automations",
+            "method": "remove",
+            "args": [
+                "auto_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/automations/auto_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "automations-duplicate",
+            "service": "automations",
+            "method": "duplicate",
+            "args": [
+                "auto_01"
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/automations/auto_01/duplicate",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": []
+            }
+        },
+        {
+            "id": "automations-stop",
+            "service": "automations",
+            "method": "stop",
+            "args": [
+                "auto_01"
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/automations/auto_01/stop",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": []
+            }
+        },
+        {
+            "id": "automations-runs-get",
+            "service": "automations.runs",
+            "method": "get",
+            "args": [
+                "auto_01",
+                "run_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/automations/auto_01/runs/run_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "automations-runs-list",
+            "service": "automations.runs",
+            "method": "list",
+            "args": [
+                "auto_01",
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/automations/auto_01/runs",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "events-create",
+            "service": "events",
+            "method": "create",
+            "args": [
+                {
+                    "name": "user.signed_up"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/events",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "user.signed_up"
+                }
+            }
+        },
+        {
+            "id": "events-get",
+            "service": "events",
+            "method": "get",
+            "args": [
+                "user.signed_up"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/events/user.signed_up",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "events-list",
+            "service": "events",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/events",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "events-update",
+            "service": "events",
+            "method": "update",
+            "args": [
+                "user.signed_up",
+                {
+                    "description": "Signup event"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/events/user.signed_up",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "description": "Signup event"
+                }
+            }
+        },
+        {
+            "id": "events-remove",
+            "service": "events",
+            "method": "remove",
+            "args": [
+                "user.signed_up"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/events/user.signed_up",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "events-send",
+            "service": "events",
+            "method": "send",
+            "args": [
+                {
+                    "event": "user.signed_up",
+                    "email": "jane@example.com"
+                },
+                {
+                    "idempotency_key": "idem-evt-01"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/events/send",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "idempotency-key": "idem-evt-01",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "event": "user.signed_up",
+                    "email": "jane@example.com"
+                }
+            }
+        },
+        {
+            "id": "inboxes-create",
+            "service": "inboxes",
+            "method": "create",
+            "args": [
+                {
+                    "email_address": "support@example.com",
+                    "name": "Support"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/inboxes",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "email_address": "support@example.com",
+                    "name": "Support"
+                }
+            }
+        },
+        {
+            "id": "inboxes-get-encoded-email",
+            "service": "inboxes",
+            "method": "get",
+            "args": [
+                "support@example.com"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/inboxes/support%40example.com",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-list",
+            "service": "inboxes",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/inboxes",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-update",
+            "service": "inboxes",
+            "method": "update",
+            "args": [
+                "support@example.com",
+                {
+                    "from_name": "Example Support"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/inboxes/support%40example.com",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "from_name": "Example Support"
+                }
+            }
+        },
+        {
+            "id": "inboxes-remove",
+            "service": "inboxes",
+            "method": "remove",
+            "args": [
+                "support@example.com"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/inboxes/support%40example.com",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-agent-get",
+            "service": "inboxes.agent",
+            "method": "get",
+            "args": [
+                "support@example.com"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/inboxes/support%40example.com/agent",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-agent-update",
+            "service": "inboxes.agent",
+            "method": "update",
+            "args": [
+                "support@example.com",
+                {
+                    "enabled": true
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/inboxes/support%40example.com/agent",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "enabled": true
+                }
+            }
+        },
+        {
+            "id": "inboxes-drafts-list",
+            "service": "inboxes.drafts",
+            "method": "list",
+            "args": [
+                "inb_01",
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/inboxes/inb_01/drafts",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-drafts-create",
+            "service": "inboxes.drafts",
+            "method": "create",
+            "args": [
+                "inb_01",
+                {
+                    "to": [
+                        "jane@example.com"
+                    ],
+                    "subject": "Draft"
+                },
+                {
+                    "idempotency_key": "idem-draft-01"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/inboxes/inb_01/drafts",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "idempotency-key": "idem-draft-01",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "to": [
+                        "jane@example.com"
+                    ],
+                    "subject": "Draft"
+                }
+            }
+        },
+        {
+            "id": "inboxes-drafts-get",
+            "service": "inboxes.drafts",
+            "method": "get",
+            "args": [
+                "inb_01",
+                "drf_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/inboxes/inb_01/drafts/drf_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-drafts-update",
+            "service": "inboxes.drafts",
+            "method": "update",
+            "args": [
+                "inb_01",
+                "drf_01",
+                {
+                    "subject": "Draft v2"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/inboxes/inb_01/drafts/drf_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "subject": "Draft v2"
+                }
+            }
+        },
+        {
+            "id": "inboxes-drafts-remove",
+            "service": "inboxes.drafts",
+            "method": "remove",
+            "args": [
+                "inb_01",
+                "drf_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/inboxes/inb_01/drafts/drf_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-drafts-send",
+            "service": "inboxes.drafts",
+            "method": "send",
+            "args": [
+                "inb_01",
+                "drf_01",
+                [],
+                {
+                    "idempotency_key": "idem-draft-send-01"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/inboxes/inb_01/drafts/drf_01/send",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "idempotency-key": "idem-draft-send-01",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": []
+            }
+        },
+        {
+            "id": "inboxes-labels-list",
+            "service": "inboxes.labels",
+            "method": "list",
+            "args": [
+                "inb_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/inboxes/inb_01/labels",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-labels-create",
+            "service": "inboxes.labels",
+            "method": "create",
+            "args": [
+                "inb_01",
+                {
+                    "name": "urgent"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/inboxes/inb_01/labels",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "urgent"
+                }
+            }
+        },
+        {
+            "id": "inboxes-labels-update",
+            "service": "inboxes.labels",
+            "method": "update",
+            "args": [
+                "inb_01",
+                "lbl_01",
+                {
+                    "name": "priority"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/inboxes/inb_01/labels/lbl_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "name": "priority"
+                }
+            }
+        },
+        {
+            "id": "inboxes-labels-remove",
+            "service": "inboxes.labels",
+            "method": "remove",
+            "args": [
+                "inb_01",
+                "lbl_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/inboxes/inb_01/labels/lbl_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-threads-list",
+            "service": "inboxes.threads",
+            "method": "list",
+            "args": [
+                "inb_01",
+                {
+                    "folders": [
+                        "inbox",
+                        "archive"
+                    ],
+                    "labels": [
+                        "vip"
+                    ],
+                    "read": false,
+                    "limit": 20
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/inboxes/inb_01/threads",
+                "query": "folders=inbox%2Carchive&labels=vip&read=false&limit=20",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-threads-search",
+            "service": "inboxes.threads",
+            "method": "search",
+            "args": [
+                "inb_01",
+                {
+                    "query": "invoice",
+                    "from": [
+                        "billing@example.com"
+                    ],
+                    "has_attachment": true,
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/inboxes/inb_01/threads/search",
+                "query": "query=invoice&from=billing%40example.com&has_attachment=true&limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-threads-get",
+            "service": "inboxes.threads",
+            "method": "get",
+            "args": [
+                "inb_01",
+                "thr_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/inboxes/inb_01/threads/thr_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-threads-update",
+            "service": "inboxes.threads",
+            "method": "update",
+            "args": [
+                "inb_01",
+                "thr_01",
+                {
+                    "read": true,
+                    "folder": "archive"
+                }
+            ],
+            "request": {
+                "method": "PATCH",
+                "path": "/inboxes/inb_01/threads/thr_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "read": true,
+                    "folder": "archive"
+                }
+            }
+        },
+        {
+            "id": "inboxes-threads-remove",
+            "service": "inboxes.threads",
+            "method": "remove",
+            "args": [
+                "inb_01",
+                "thr_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/inboxes/inb_01/threads/thr_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-threads-emails-list",
+            "service": "inboxes.threads.emails",
+            "method": "list",
+            "args": [
+                "inb_01",
+                "thr_01",
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/inboxes/inb_01/threads/thr_01/emails",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-threads-emails-get",
+            "service": "inboxes.threads.emails",
+            "method": "get",
+            "args": [
+                "inb_01",
+                "thr_01",
+                "em_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/inboxes/inb_01/threads/thr_01/emails/em_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "inboxes-threads-emails-reply",
+            "service": "inboxes.threads.emails",
+            "method": "reply",
+            "args": [
+                "inb_01",
+                "thr_01",
+                "em_01",
+                {
+                    "text": "Thanks!"
+                },
+                {
+                    "idempotency_key": "idem-reply-01"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/inboxes/inb_01/threads/thr_01/emails/em_01/reply",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "idempotency-key": "idem-reply-01",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "text": "Thanks!"
+                }
+            }
+        },
+        {
+            "id": "inboxes-threads-emails-forward",
+            "service": "inboxes.threads.emails",
+            "method": "forward",
+            "args": [
+                "inb_01",
+                "thr_01",
+                "em_01",
+                {
+                    "to": [
+                        "team@example.com"
+                    ]
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/inboxes/inb_01/threads/thr_01/emails/em_01/forward",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "to": [
+                        "team@example.com"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inboxes-threads-labels-add",
+            "service": "inboxes.threads.labels",
+            "method": "add",
+            "args": [
+                "inb_01",
+                "thr_01",
+                {
+                    "labels": [
+                        "lbl_01"
+                    ]
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/inboxes/inb_01/threads/thr_01/labels",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "labels": [
+                        "lbl_01"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inboxes-threads-labels-set",
+            "service": "inboxes.threads.labels",
+            "method": "set",
+            "args": [
+                "inb_01",
+                "thr_01",
+                {
+                    "labels": [
+                        "lbl_01",
+                        "lbl_02"
+                    ]
+                }
+            ],
+            "request": {
+                "method": "PUT",
+                "path": "/inboxes/inb_01/threads/thr_01/labels",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "labels": [
+                        "lbl_01",
+                        "lbl_02"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "inboxes-threads-labels-remove",
+            "service": "inboxes.threads.labels",
+            "method": "remove",
+            "args": [
+                "inb_01",
+                "thr_01",
+                "lbl_01"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/inboxes/inb_01/threads/thr_01/labels/lbl_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "logs-get",
+            "service": "logs",
+            "method": "get",
+            "args": [
+                "log_01"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/logs/log_01",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "logs-list",
+            "service": "logs",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/logs",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "suppressions-get",
+            "service": "suppressions",
+            "method": "get",
+            "args": [
+                "bounced@example.com"
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/suppressions/bounced@example.com",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "suppressions-add",
+            "service": "suppressions",
+            "method": "add",
+            "args": [
+                {
+                    "email": "bounced@example.com",
+                    "reason": "manual"
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/suppressions",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "email": "bounced@example.com",
+                    "reason": "manual"
+                }
+            }
+        },
+        {
+            "id": "suppressions-list",
+            "service": "suppressions",
+            "method": "list",
+            "args": [
+                {
+                    "limit": 10
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "path": "/suppressions",
+                "query": "limit=10",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "suppressions-remove",
+            "service": "suppressions",
+            "method": "remove",
+            "args": [
+                "bounced@example.com"
+            ],
+            "request": {
+                "method": "DELETE",
+                "path": "/suppressions/bounced@example.com",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        },
+        {
+            "id": "suppressions-batch-add",
+            "service": "suppressions.batch",
+            "method": "add",
+            "args": [
+                {
+                    "entries": [
+                        {
+                            "email": "a@example.com"
+                        },
+                        {
+                            "email": "b@example.com"
+                        }
+                    ]
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/suppressions/batch/add",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "entries": [
+                        {
+                            "email": "a@example.com"
+                        },
+                        {
+                            "email": "b@example.com"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "suppressions-batch-remove",
+            "service": "suppressions.batch",
+            "method": "remove",
+            "args": [
+                {
+                    "emails": [
+                        "a@example.com",
+                        "b@example.com"
+                    ]
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "path": "/suppressions/batch/remove",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "content-type": "application/json",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": {
+                    "emails": [
+                        "a@example.com",
+                        "b@example.com"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "usage-get",
+            "service": "usage",
+            "method": "get",
+            "args": [],
+            "request": {
+                "method": "GET",
+                "path": "/usage",
+                "query": "",
+                "headers": {
+                    "authorization": "Bearer <REDACTED>",
+                    "user-agent": "resend-php/1.20.0"
+                },
+                "body": null
+            }
+        }
+    ]
+}

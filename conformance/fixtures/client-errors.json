@@ -1,0 +1,149 @@
+{
+    "schema": 1,
+    "cases": [
+        {
+            "id": "error-resend-validation-error",
+            "kind": "http_response",
+            "input": {
+                "id": "error-resend-validation-error",
+                "kind": "http_response",
+                "status": 422,
+                "content_type": "application/json",
+                "body": "{\"statusCode\":422,\"message\":\"Invalid `to` field.\",\"name\":\"validation_error\"}"
+            },
+            "exception": {
+                "class": "Resend\\Exceptions\\ErrorException",
+                "error_type": "validation_error",
+                "error_message": "Invalid `to` field.",
+                "error_code": 422
+            }
+        },
+        {
+            "id": "error-resend-invalid-api-key",
+            "kind": "http_response",
+            "input": {
+                "id": "error-resend-invalid-api-key",
+                "kind": "http_response",
+                "status": 401,
+                "content_type": "application/json",
+                "body": "{\"statusCode\":401,\"message\":\"API key is invalid\",\"name\":\"invalid_api_key\"}"
+            },
+            "exception": {
+                "class": "Resend\\Exceptions\\ErrorException",
+                "error_type": "invalid_api_key",
+                "error_message": "API key is invalid",
+                "error_code": 401
+            }
+        },
+        {
+            "id": "error-resend-rate-limit-exceeded",
+            "kind": "http_response",
+            "input": {
+                "id": "error-resend-rate-limit-exceeded",
+                "kind": "http_response",
+                "status": 429,
+                "content_type": "application/json",
+                "body": "{\"statusCode\":429,\"message\":\"Too many requests\",\"name\":\"rate_limit_exceeded\"}"
+            },
+            "exception": {
+                "class": "Resend\\Exceptions\\ErrorException",
+                "error_type": "rate_limit_exceeded",
+                "error_message": "Too many requests",
+                "error_code": 429
+            }
+        },
+        {
+            "id": "error-resend-not-found",
+            "kind": "http_response",
+            "input": {
+                "id": "error-resend-not-found",
+                "kind": "http_response",
+                "status": 404,
+                "content_type": "application/json",
+                "body": "{\"statusCode\":404,\"message\":\"Email not found\",\"name\":\"not_found\"}"
+            },
+            "exception": {
+                "class": "Resend\\Exceptions\\ErrorException",
+                "error_type": "not_found",
+                "error_message": "Email not found",
+                "error_code": 404
+            }
+        },
+        {
+            "id": "error-resend-wrapped-error-object",
+            "kind": "http_response",
+            "input": {
+                "id": "error-resend-wrapped-error-object",
+                "kind": "http_response",
+                "status": 400,
+                "content_type": "application/json",
+                "body": "{\"error\":{\"statusCode\":400,\"message\":\"Bad request payload\",\"name\":\"invalid_parameter\"}}"
+            },
+            "exception": {
+                "class": "Resend\\Exceptions\\ErrorException",
+                "error_type": "invalid_parameter",
+                "error_message": "Bad request payload",
+                "error_code": 400
+            }
+        },
+        {
+            "id": "error-non-json-response",
+            "kind": "http_response",
+            "input": {
+                "id": "error-non-json-response",
+                "kind": "http_response",
+                "status": 502,
+                "content_type": "text/plain",
+                "body": "Bad Gateway"
+            },
+            "exception": {
+                "class": "Resend\\Exceptions\\UnserializableResponse",
+                "message": "Unexpected Content-Type 'text/plain'. Response body: Bad Gateway"
+            }
+        },
+        {
+            "id": "error-empty-json-body",
+            "kind": "http_response",
+            "input": {
+                "id": "error-empty-json-body",
+                "kind": "http_response",
+                "status": 200,
+                "content_type": "application/json",
+                "body": ""
+            },
+            "exception": {
+                "class": "Resend\\Exceptions\\UnserializableResponse",
+                "message": "Empty response body"
+            }
+        },
+        {
+            "id": "error-malformed-json-body",
+            "kind": "http_response",
+            "input": {
+                "id": "error-malformed-json-body",
+                "kind": "http_response",
+                "status": 200,
+                "content_type": "application/json",
+                "body": "{not-valid-json"
+            },
+            "exception": {
+                "class": "Resend\\Exceptions\\UnserializableResponse",
+                "message": "Syntax error"
+            }
+        },
+        {
+            "id": "error-empty-resource-id",
+            "kind": "empty_id",
+            "input": {
+                "id": "error-empty-resource-id",
+                "kind": "empty_id",
+                "resource": "emails",
+                "id_arg": "   "
+            },
+            "exception": {
+                "class": "InvalidArgumentException",
+                "message": "The emails ID must be a non-empty string."
+            }
+        }
+    ]
+}

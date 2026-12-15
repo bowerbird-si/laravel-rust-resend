@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "id": "error-resend-validation-error",
+      "kind": "http_response",
+      "status": 422,
+      "content_type": "application/json",
+      "body": "{\"statusCode\":422,\"message\":\"Invalid `to` field.\",\"name\":\"validation_error\"}"
+    },
+    {
+      "id": "error-resend-invalid-api-key",
+      "kind": "http_response",
+      "status": 401,
+      "content_type": "application/json",
+      "body": "{\"statusCode\":401,\"message\":\"API key is invalid\",\"name\":\"invalid_api_key\"}"
+    },
+    {
+      "id": "error-resend-rate-limit-exceeded",
+      "kind": "http_response",
+      "status": 429,
+      "content_type": "application/json",
+      "body": "{\"statusCode\":429,\"message\":\"Too many requests\",\"name\":\"rate_limit_exceeded\"}"
+    },
+    {
+      "id": "error-resend-not-found",
+      "kind": "http_response",
+      "status": 404,
+      "content_type": "application/json",
+      "body": "{\"statusCode\":404,\"message\":\"Email not found\",\"name\":\"not_found\"}"
+    },
+    {
+      "id": "error-resend-wrapped-error-object",
+      "kind": "http_response",
+      "status": 400,
+      "content_type": "application/json",
+      "body": "{\"error\":{\"statusCode\":400,\"message\":\"Bad request payload\",\"name\":\"invalid_parameter\"}}"
+    },
+    {
+      "id": "error-non-json-response",
+      "kind": "http_response",
+      "status": 502,
+      "content_type": "text/plain",
+      "body": "Bad Gateway"
+    },
+    {
+      "id": "error-empty-json-body",
+      "kind": "http_response",
+      "status": 200,
+      "content_type": "application/json",
+      "body": ""
+    },
+    {
+      "id": "error-malformed-json-body",
+      "kind": "http_response",
+      "status": 200,
+      "content_type": "application/json",
+      "body": "{not-valid-json"
+    },
+    {
+      "id": "error-empty-resource-id",
+      "kind": "empty_id",
+      "resource": "emails",
+      "id_arg": "   "
+    }
+  ]
+}

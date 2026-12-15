@@ -1,0 +1,22 @@
+{
+    "format_version": 1,
+    "generator": "conformance/php/generate.php",
+    "php": "8.5.12",
+    "packages": {
+        "guzzlehttp/guzzle": "8.7.0",
+        "guzzlehttp/psr7": "3.6.1",
+        "laravel/framework": "v13.46.0",
+        "resend/resend-laravel": "v1.7.0",
+        "resend/resend-php": "v1.20.0",
+        "symfony/mailer": "v8.2.1",
+        "symfony/mime": "v8.2.1"
+    },
+    "files": {
+        "client-errors.json": 9,
+        "client-requests.json": 150,
+        "config-defaults.json": 7,
+        "laravel-adapter.json": 50,
+        "webhook-signature.json": 18
+    },
+    "total_cases": 234
+}

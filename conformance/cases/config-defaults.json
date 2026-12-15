@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "id": "config-default-api-key",
+      "path": ["api_key"]
+    },
+    {
+      "id": "config-default-routes",
+      "path": ["routes"]
+    },
+    {
+      "id": "config-default-domain",
+      "path": ["domain"]
+    },
+    {
+      "id": "config-default-path",
+      "path": ["path"]
+    },
+    {
+      "id": "config-default-webhook-secret",
+      "path": ["webhook", "secret"]
+    },
+    {
+      "id": "config-default-webhook-tolerance",
+      "path": ["webhook", "tolerance"]
+    },
+    {
+      "id": "config-default-middleware",
+      "path": ["middleware"]
+    }
+  ]
+}

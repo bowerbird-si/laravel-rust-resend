@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "now": 1750000000,
+  "webhook_events": [
+    "contact.created",
+    "contact.deleted",
+    "contact.topics.updated",
+    "contact.updated",
+    "domain.created",
+    "domain.deleted",
+    "domain.updated",
+    "email.bounced",
+    "email.clicked",
+    "email.complained",
+    "email.delivered",
+    "email.delivery_delayed",
+    "email.failed",
+    "email.opened",
+    "email.received",
+    "email.scheduled",
+    "email.sent",
+    "email.suppressed",
+    "inbox.created",
+    "inbox.deleted",
+    "inbox.draft.created",
+    "inbox.draft.deleted",
+    "inbox.draft.sent",
+    "inbox.draft.updated",
+    "inbox.email.received",
+    "inbox.email.sent",
+    "inbox.thread.assigned",
+    "inbox.thread.created",
+    "inbox.thread.folder.updated",
+    "inbox.thread.labels.updated",
+    "inbox.thread.unassigned",
+    "inbox.updated",
+    "suppression.added",
+    "suppression.removed",
+    "topic.created",
+    "topic.deleted",
+    "topic.updated"
+  ],
+  "transport_cases": [
+    {
+      "id": "transport-basic-email",
+      "from": "Sender <sender@example.com>",
+      "to": ["recipient@example.com"],
+      "subject": "Welcome to Example",
+      "html": "<p>Hello world</p>",
+      "text": "Hello world"
+    },
+    {
+      "id": "transport-cc-bcc-reply-to",
+      "from": "sender@example.com",
+      "to": ["to1@example.com", "to2@example.com"],
+      "cc": ["cc@example.com"],
+      "bcc": ["bcc@example.com"],
+      "reply_to": ["reply@example.com"],
+      "subject": "Quarterly Update",
+      "text": "See attached."
+    },
+    {
+      "id": "transport-custom-headers-tags-idempotency",
+      "from": "sender@example.com",
+      "to": ["recipient@example.com"],
+      "subject": "Invoice #1042",
+      "text": "Your invoice is ready.",
+      "headers": {
+        "X-Entity-Ref-ID": "inv-1042",
+        "Resend-Idempotency-Key": "idem-inv-1042"
+      },
+      "tags": [
+        {"name": "category", "value": "billing"},
+        {"name": "env", "value": "staging"}
+      ]
+    },
+    {
+      "id": "transport-attachments-binary-and-calendar",
+      "from": "sender@example.com",
+      "to": ["recipient@example.com"],
+      "subject": "Event Invite",
+      "html": "<p>See invite and notes.</p>",
+      "attachments": [
+        {
+          "filename": "notes.txt",
+          "content_type": "text/plain",
+          "body": "Meeting notes line 1\nLine 2\n",
+          "inline": false
+        },
+        {
+          "filename": "invite.ics",
+          "content_type": "text/calendar",
+          "body": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR",
+          "inline": false
+        }
+      ]
+    },
+    {
+      "id": "transport-inline-attachment-cid",
+      "from": "sender@example.com",
+      "to": ["recipient@example.com"],
+      "subject": "Logo Preview",
+      "html": "<img src=\"cid:logo-cid@example.com\">",
+      "attachments": [
+        {
+          "filename": "logo.png",
+          "content_type": "image/png",
+          "body": "PNGDATA",
+          "inline": true,
+          "content_id": "logo-cid@example.com"
+        }
+      ]
+    },
+    {
+      "id": "transport-api-error-throws",
+      "from": "sender@example.com",
+      "to": ["recipient@example.com"],
+      "subject": "Fail Test",
+      "text": "Should fail",
+      "mock_error": {
+        "statusCode": 422,
+        "message": "Invalid from address",
+        "name": "validation_error"
+      }
+    }
+  ]
+}
