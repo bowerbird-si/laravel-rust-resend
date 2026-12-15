@@ -95,12 +95,11 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 ## Differences from PHP
 
 - Laravel for Rust reads a typed `ResendConfig` from `RESEND_*` environment
-  variables and application code. PHP uses a publishable `resend.php` file.
-- The Rust webhook route returns HTTP 403 when the signing secret is unset.
-  Set `RESEND_ALLOW_UNVERIFIED_WEBHOOKS=true` to deliberately accept unsigned
-  deliveries without a secret. PHP accepts unsigned deliveries when its secret
-  is empty. The Rust route also caps the request body and rejects duplicate
-  Svix headers during signature verification.
+  variables and application code instead of publishing a PHP config file.
+- The webhook route requires `RESEND_WEBHOOK_SECRET` by default and returns
+  HTTP 403 when the signing secret is unset unless
+  `RESEND_ALLOW_UNVERIFIED_WEBHOOKS=true` is explicitly enabled. It also
+  enforces a 1 MiB body limit by default and rejects duplicate Svix headers.
 - Laravel for Rust 0.3 restricts inline attachment content IDs to ASCII
   letters, digits, underscores, and hyphens. Use the same ID in
   `Message::embed` and the HTML `cid:` reference.
@@ -119,7 +118,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-resend/blob/main/do
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-63 tests · 234 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
+64 tests · 234 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

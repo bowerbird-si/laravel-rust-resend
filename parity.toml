@@ -376,7 +376,7 @@ core = true
 id = "webhook.middleware"
 upstream = "VerifyWebhookSignature middleware verifies Svix headers and aborts 403 on failure"
 status = "diverged"
-reason = "The Rust webhook endpoint returns HTTP 403 when the signing secret is unset unless allow_unverified_webhooks is explicitly enabled. PHP skips signature verification when the secret is empty."
+reason = "The webhook route requires a configured signing secret by default and returns HTTP 403 when unset unless allow_unverified_webhooks is explicitly enabled; it also enforces a request body cap and rejects duplicate Svix headers."
 tests = [
     "crates/laravel-rust-resend/tests/conformance.rs::middleware_cases",
     "conformance/fixtures/laravel-adapter.json#webhook-middleware-valid-signature",

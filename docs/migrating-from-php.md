@@ -1,39 +1,65 @@
 # Migrating from PHP
 
-This page lists each resend/resend-laravel call and its Rust equivalent, for code moving from PHP.
+Map calls, configuration keys, mail headers, and webhook events from `resend/resend-laravel` and `resend/resend-php` to `laravel-rust-resend`.
 
-| PHP | Rust |
+## Call and config mapping
+
+| PHP (`resend-laravel` / `resend-php`) | Rust (`laravel-rust-resend`) |
 | --- | --- |
-| `Resend\Laravel\Facades\Resend` | `Resend::client().await` inside the application |
+| `Resend::client($apiKey)` | `ResendClient::new(ApiKey::new(api_key)?)` or `ResendClient::from_env()` |
+| `Resend\Laravel\Facades\Resend` | `Resend::client().await` inside the application context |
 | `Resend\Laravel\ResendServiceProvider` | `ResendServiceProvider::new()` in `with_providers` |
-| `config('resend.api_key')` | `ResendConfig::api_key` or `RESEND_API_KEY` |
-| `config('services.resend.key')` | A configured Laravel Resend mailer key, used as fallback |
-| `config('resend.routes', 'resend.domain', 'resend.path')` | `ResendConfig` route settings |
-| `config('resend.middleware')` | A Laravel route group around `register_webhook_routes` |
-| `config('resend.webhook.secret', 'resend.webhook.tolerance')` | `ResendConfig` signing settings |
-| `Resend-Idempotency-Key` | The custom header or the `IdempotencyKey` mail option |
-| `X-Resend-Email-ID` on a sent message | `SentMessage::id()` |
-| `Resend\Laravel\Events\EmailDelivered` and other typed events | `EmailDelivered` and the other structs in `laravel_rust_resend::events` |
+| `config('resend.api_key')` | `ResendConfig::api_key` (`RESEND_API_KEY`) |
+| `config('services.resend.key')` | Configured Laravel `MailerConfig::Resend` key fallback |
+| `config('resend.routes', 'resend.domain', 'resend.path')` | `ResendConfig::{routes, domain, path}` (`RESEND_ROUTES`, `RESEND_DOMAIN`, `RESEND_PATH`) |
+| `config('resend.middleware')` | Route group around `register_webhook_routes` (with `routes = false`) |
+| `config('resend.webhook.secret', 'resend.webhook.tolerance')` | `ResendConfig::{webhook_secret, webhook_tolerance}` (`RESEND_WEBHOOK_SECRET`, `RESEND_WEBHOOK_TOLERANCE`) |
+| `$resend->emails->send($params, $options)` | `client.emails().send(&request, &options).await` |
+| `$resend->batch->send($emails, $options)` | `client.batch().send(&emails, &options).await` |
+| `$resend->webhooks->verify(...)` / `WebhookSignature::verify(...)` | `client.webhooks().verify(...)` / `WebhookSignature::verify(...)` |
+| `Resend-Idempotency-Key` mail header | `Resend-Idempotency-Key` header or `IdempotencyKey` transport option |
+| `X-Resend-Email-ID` header on sent message | `SentMessage::id()` |
+| `Resend\Laravel\Events\*` (37 events) | `laravel_rust_resend::events::*` (re-exported at crate root) |
 
-## Configuration and verification differences
+## Before and after
 
-Laravel for Rust reads the typed `ResendConfig` section from `RESEND_*`
-environment variables and application configuration. Use
-`config.section_mut::<ResendConfig>()` in `with_config` to set application-specific
-values. PHP initializes these settings with a publishable `resend.php` file.
+PHP:
 
-The webhook route returns HTTP 403 when a signing secret is missing.
-Set `RESEND_WEBHOOK_SECRET` to enable signature verification. If your application
-explicitly accepts unsigned deliveries, set
-`RESEND_ALLOW_UNVERIFIED_WEBHOOKS=true` and leave the signing secret unset.
-PHP accepts unsigned deliveries automatically when its signing secret is empty.
+```php
+use Resend\Laravel\Facades\Resend;
 
-The route accepts up to 1 MiB by default. Set `RESEND_MAX_WEBHOOK_BODY_BYTES` to
-change this limit. Oversized requests return HTTP 413. Duplicate Svix headers in
-signed requests return HTTP 403. Listeners can use the event's `svix_id()` to
-deduplicate deliveries.
+$email = Resend::emails()->send([
+    'from' => $fromAddress,
+    'to' => [$recipientAddress],
+    'subject' => 'Welcome',
+    'html' => '<p>Hello!</p>',
+], [
+    'idempotency_key' => 'welcome-42',
+]);
+```
 
-For inline attachments, Laravel for Rust 0.3 accepts content IDs containing
-ASCII letters, digits, underscores, and hyphens. Use the same ID in
-`Message::embed` and in the HTML `cid:` URL. For example, use `logo-cid`
-for both the embed call and `cid:logo-cid`.
+Rust:
+
+```rust
+use laravel_rust_resend::{Resend, SendEmailOptions, SendEmailRequest};
+
+async fn send_welcome(from: &str, to: &str) -> laravel::Result<serde_json::Value> {
+    let client = Resend::client().await?;
+    let email = SendEmailRequest::new(from, to, "Welcome")
+        .html("<p>Hello!</p>");
+    let options = SendEmailOptions::default().idempotency_key("welcome-42");
+
+    Ok(client.emails().send(&email, &options).await?)
+}
+```
+
+## Deliberate differences
+
+- **Typed configuration (`provider.publish_config`):** Laravel for Rust reads `ResendConfig` from `RESEND_*` environment variables and `with_config` callbacks instead of publishing a PHP config file via `vendor:publish`.
+- **Fail-closed webhook verification (`webhook.middleware`):** The Rust webhook route requires `RESEND_WEBHOOK_SECRET` by default and returns HTTP `403 Forbidden` when unset. Set `RESEND_ALLOW_UNVERIFIED_WEBHOOKS=true` only when unsigned deliveries are explicitly intended. The middleware also enforces a 1 MiB body limit by default (`RESEND_MAX_WEBHOOK_BODY_BYTES`) and rejects duplicate `svix-*` headers.
+
+## Migration traps
+
+- **Inline attachment content IDs:** Laravel for Rust 0.3 restricts inline attachment content IDs to ASCII letters, digits, underscores, and hyphens (`[A-Za-z0-9_-]`), so `@`-style RFC 2392 IDs are rejected by `Message::embed`. Use matching token IDs such as `logo-cid` in both `Message::embed` and `cid:logo-cid`.
+- **Hosted templates and bodies:** Resend hosted templates (`laravel::mail::resend::Template`) cannot be combined with `.html(...)` or `.text(...)` on the same message.
+- **No CSRF exclusion step needed:** `ResendServiceProvider` mounts the webhook route outside the `web` middleware group automatically.
