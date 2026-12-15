@@ -1,0 +1,208 @@
+use std::fmt;
+
+use serde_json::Value;
+
+use crate::WebhookVerificationError;
+
+/// An API failure corresponding to PHP's `Resend\Exceptions\ErrorException`.
+#[derive(Clone, PartialEq, Eq, thiserror::Error)]
+#[error("Resend API error ({status_code})")]
+#[non_exhaustive]
+pub struct ApiError {
+    /// Resend's `code` or `statusCode`, falling back to the HTTP status.
+    pub status_code: u16,
+    /// Resend's `type` or `name`, including names introduced by newer API versions.
+    pub error_type: String,
+    /// Resend's `message`. The client redacts any echo of its credential.
+    pub message: String,
+}
+
+impl fmt::Debug for ApiError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ApiError")
+            .field("status_code", &self.status_code)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A Resend client or webhook failure, including PHP's transporter exceptions.
+#[derive(thiserror::Error)]
+#[non_exhaustive]
+pub enum ResendError {
+    /// An API response recognized by PHP's `ErrorException`.
+    #[error(transparent)]
+    Api(#[from] ApiError),
+    /// A response that cannot be read as JSON, corresponding to PHP's `UnserializableResponse`.
+    #[error("Could not decode Resend response (HTTP {status_code})")]
+    UnserializableResponse {
+        /// The HTTP response status.
+        status_code: u16,
+        /// The media type reported by the server.
+        content_type: String,
+        /// The parser diagnosis, with credentials redacted by the client.
+        message: String,
+    },
+    /// A request or connection failure, corresponding to PHP's `TransporterException`.
+    #[error("Resend HTTP transport failed")]
+    Transport {
+        /// The operation that failed.
+        message: String,
+    },
+    /// A request rejected before sending, corresponding to PHP's `InvalidArgumentException`.
+    #[error("{0}")]
+    InvalidInput(String),
+    /// A failure from PHP's `WebhookSignature::verify()`.
+    #[error(transparent)]
+    WebhookVerification(#[from] WebhookVerificationError),
+}
+
+impl fmt::Debug for ResendError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Api(error) => f.debug_tuple("Api").field(error).finish(),
+            Self::UnserializableResponse { status_code, .. } => f
+                .debug_struct("UnserializableResponse")
+                .field("status_code", status_code)
+                .finish_non_exhaustive(),
+            Self::Transport { .. } => f.debug_struct("Transport").finish_non_exhaustive(),
+            Self::InvalidInput(message) => f.debug_tuple("InvalidInput").field(message).finish(),
+            Self::WebhookVerification(error) => f.debug_tuple("WebhookVerification").field(error).finish(),
+        }
+    }
+}
+
+impl ResendError {
+    pub(crate) fn invalid(message: impl Into<String>) -> Self {
+        Self::InvalidInput(message.into())
+    }
+
+    pub(crate) fn transport(message: &str) -> Self {
+        Self::Transport {
+            message: message.to_owned(),
+        }
+    }
+}
+
+const RESEND_ERROR_NAMES: &[&str] = &[
+    "application_error",
+    "concurrent_idempotent_requests",
+    "daily_quota_exceeded",
+    "internal_server_error",
+    "invalid_access",
+    "invalid_api_key",
+    "invalid_attachment",
+    "invalid_from_address",
+    "invalid_idempotency_key",
+    "invalid_idempotent_request",
+    "invalid_parameter",
+    "invalid_region",
+    "method_not_allowed",
+    "missing_api_key",
+    "missing_required_field",
+    "monthly_quota_exceeded",
+    "not_found",
+    "rate_limit_exceeded",
+    "restricted_api_key",
+    "security_error",
+    "validation_error",
+];
+
+/// Decodes a response as PHP's `HttpTransporter::request()` does.
+///
+/// ```
+/// use laravel_rust_resend_core::parse_api_response;
+/// let email = parse_api_response(200, "application/json", br#"{"id":"em_example"}"#)?;
+/// assert_eq!(email["id"], "em_example");
+/// # Ok::<(), laravel_rust_resend_core::ResendError>(())
+/// ```
+pub fn parse_api_response(status_code: u16, content_type: &str, body: &[u8]) -> Result<Value, ResendError> {
+    parse_response(status_code, content_type, body, None)
+}
+
+pub(crate) fn parse_response(
+    status_code: u16,
+    content_type: &str,
+    body: &[u8],
+    key: Option<&str>,
+) -> Result<Value, ResendError> {
+    let redact = |value: &str| match key {
+        Some(key) => value.replace(key, "[REDACTED]"),
+        None => value.to_owned(),
+    };
+    let decode_error = |message| ResendError::UnserializableResponse {
+        status_code,
+        content_type: redact(content_type),
+        message,
+    };
+    if !content_type
+        .split(';')
+        .next()
+        .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("application/json"))
+    {
+        let body = redact(&String::from_utf8_lossy(body));
+        let preview = body.floor_char_boundary(200);
+        return Err(decode_error(format!(
+            "Unexpected Content-Type '{}'. Response body: {}",
+            redact(content_type),
+            &body[..preview]
+        )));
+    }
+    if body.iter().all(u8::is_ascii_whitespace) {
+        return Err(decode_error("Empty response body".to_owned()));
+    }
+    let decoded: Value = serde_json::from_slice(body).map_err(|_| decode_error("Syntax error".to_owned()))?;
+    if status_code >= 400 {
+        let error = decoded.get("error").filter(|value| !value.is_null()).or_else(|| {
+            decoded
+                .get("name")
+                .and_then(Value::as_str)
+                .filter(|name| RESEND_ERROR_NAMES.contains(name))
+                .map(|_| &decoded)
+        });
+        if let Some(error) = error {
+            let code = error
+                .get("code")
+                .filter(|value| !value.is_null())
+                .or_else(|| error.get("statusCode"))
+                .and_then(|value| {
+                    value
+                        .as_u64()
+                        .and_then(|code| u16::try_from(code).ok())
+                        .or_else(|| value.as_str().and_then(|code| code.parse().ok()))
+                });
+            let error_type = error
+                .get("type")
+                .filter(|value| !value.is_null())
+                .or_else(|| error.get("name"))
+                .and_then(Value::as_str)
+                .unwrap_or("application_error");
+            let message = error
+                .get("message")
+                .and_then(Value::as_str)
+                .or_else(|| error.as_str());
+            let message = match message {
+                Some(message) => redact(message),
+                None if !error.is_object() => redact(&error.to_string()),
+                None => "Resend rejected the request".to_owned(),
+            };
+            return Err(ApiError {
+                status_code: code.unwrap_or(status_code),
+                error_type: redact(error_type),
+                message,
+            }
+            .into());
+        }
+    }
+    if !(200..300).contains(&status_code) {
+        return Err(ApiError {
+            status_code,
+            error_type: "unexpected_http_status".to_owned(),
+            message: "Resend returned an unexpected HTTP status".to_owned(),
+        }
+        .into());
+    }
+    if !decoded.is_object() && !decoded.is_array() {
+        return Err(decode_error("Expected a JSON object or array".to_owned()));
+    }
+    Ok(decoded)
+}

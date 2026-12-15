@@ -43,19 +43,22 @@ verified = 2026-12-15
 [[ability]]
 id = "client.base_uri"
 upstream = "Resend\\ValueObjects\\Transporter\\BaseUri::from() and RESEND_BASE_URL resolution"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::base_uri", "conformance/fixtures/client-requests.json#base-uri-bare-host", "conformance/fixtures/client-requests.json#base-uri-http-local"]
 core = true
 
 [[ability]]
 id = "client.auth_and_headers"
 upstream = "Resend\\ValueObjects\\Transporter\\Headers (Bearer Authorization, User-Agent, Content-Type, Idempotency-Key)"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::emails_requests", "conformance/fixtures/client-requests.json#emails-send-scheduled-with-idempotency-and-attachments"]
 core = true
 
 [[ability]]
 id = "client.errors"
 upstream = "Resend\\Transporters\\HttpTransporter JSON ErrorException, UnserializableResponse, TransporterException, and empty ID validation"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::api_errors", "conformance/fixtures/client-errors.json#error-resend-wrapped-error-object", "conformance/fixtures/client-errors.json#error-empty-resource-id"]
 core = true
 
 # ---------------------------------------------------------------------------
@@ -65,187 +68,218 @@ core = true
 [[ability]]
 id = "emails.send"
 upstream = "Resend\\Service\\Email::send() / create() (incl. scheduled_at, attachments, headers, tags, idempotency_key)"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::emails_requests", "conformance/fixtures/client-requests.json#emails-send-basic", "conformance/fixtures/client-requests.json#emails-send-scheduled-with-idempotency-and-attachments"]
 core = true
 
 [[ability]]
 id = "emails.crud"
 upstream = "Resend\\Service\\Email::{get, list, update, cancel, share}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::emails_requests", "conformance/fixtures/client-requests.json#emails-list-paginated-and-filtered", "conformance/fixtures/client-requests.json#emails-update", "conformance/fixtures/client-requests.json#emails-cancel", "conformance/fixtures/client-requests.json#emails-share"]
 core = true
 
 [[ability]]
 id = "emails.metrics"
 upstream = "Resend\\Service\\Email::metrics() with filter formatting and email/broadcast dimension conflict validation"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::emails_requests", "conformance/fixtures/client-requests.json#emails-metrics-query", "conformance/fixtures/client-requests.json#emails-metrics-conflict-error"]
 core = false
 
 [[ability]]
 id = "emails.attachments"
 upstream = "Resend\\Service\\Emails\\Attachment::{get, list}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::email_attachments_requests", "conformance/fixtures/client-requests.json#emails-attachments-get", "conformance/fixtures/client-requests.json#emails-attachments-list"]
 core = true
 
 [[ability]]
 id = "emails.receiving"
 upstream = "Resend\\Service\\Emails\\Receiving::{get, list}() and Receiving\\Attachment::{get, list}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::email_receiving_requests", "conformance/fixtures/client-requests.json#emails-receiving-list", "conformance/fixtures/client-requests.json#emails-receiving-attachments-get"]
 core = false
 
 [[ability]]
 id = "batch.send"
 upstream = "Resend\\Service\\Batch::{send, create}() with x-batch-validation and Idempotency-Key"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::batch_requests", "conformance/fixtures/client-requests.json#batch-send-default-strict", "conformance/fixtures/client-requests.json#batch-create-permissive-idempotent"]
 core = true
 
 [[ability]]
 id = "domains.crud"
 upstream = "Resend\\Service\\Domain::{create, get, list, update, remove, verify}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::domains_requests", "conformance/fixtures/client-requests.json#domains-create", "conformance/fixtures/client-requests.json#domains-update", "conformance/fixtures/client-requests.json#domains-verify-with-params"]
 core = true
 
 [[ability]]
 id = "domains.claims_and_forge"
 upstream = "Resend\\Service\\Domains\\Claim::{create, get, verify}() and Forge::enable()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::domains_claims_requests", "conformance/fixtures/client-requests.json#domains-claims-create", "conformance/fixtures/client-requests.json#domains-forge-enable"]
 core = false
 
 [[ability]]
 id = "api_keys.crud"
 upstream = "Resend\\Service\\ApiKey::{create, list, update, remove}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::api_keys_requests", "conformance/fixtures/client-requests.json#api-keys-create", "conformance/fixtures/client-requests.json#api-keys-update", "conformance/fixtures/client-requests.json#api-keys-remove"]
 core = true
 
 [[ability]]
 id = "audiences.crud"
 upstream = "Resend\\Service\\Audience::{create, get, list, remove}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::audiences_requests", "conformance/fixtures/client-requests.json#audiences-create", "conformance/fixtures/client-requests.json#audiences-list", "conformance/fixtures/client-requests.json#audiences-remove"]
 core = true
 
 [[ability]]
 id = "contacts.crud"
 upstream = "Resend\\Service\\Contact::{create, get, list, update, remove}() (incl. segment_id filter)"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::contacts_requests", "conformance/fixtures/client-requests.json#contacts-get-by-email", "conformance/fixtures/client-requests.json#contacts-list-by-segment", "conformance/fixtures/client-requests.json#contacts-update"]
 core = true
 
 [[ability]]
 id = "contacts.imports"
 upstream = "Resend\\Service\\Contacts\\Import::{create, get, list}() (incl. multipart upload)"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::contacts_imports_requests", "conformance/fixtures/client-requests.json#contacts-imports-create", "conformance/fixtures/client-requests.json#contacts-imports-get", "conformance/fixtures/client-requests.json#contacts-imports-list"]
 core = false
 
 [[ability]]
 id = "contacts.segments_and_topics"
 upstream = "Resend\\Service\\Contacts\\Segment::{add, list, remove}() and Contacts\\Topic::{list, get, update}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::contacts_segments_requests", "conformance/fixtures/client-requests.json#contacts-segments-add", "conformance/fixtures/client-requests.json#contacts-topics-update"]
 core = false
 
 [[ability]]
 id = "contact_properties.crud"
 upstream = "Resend\\Service\\ContactProperty::{create, get, list, update, remove}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::contact_properties_requests", "conformance/fixtures/client-requests.json#contact-properties-create", "conformance/fixtures/client-requests.json#contact-properties-remove"]
 core = false
 
 [[ability]]
 id = "segments.crud"
 upstream = "Resend\\Service\\Segment::{create, get, list, update, remove}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::segments_requests", "conformance/fixtures/client-requests.json#segments-create", "conformance/fixtures/client-requests.json#segments-remove"]
 core = false
 
 [[ability]]
 id = "topics.crud"
 upstream = "Resend\\Service\\Topic::{create, get, list, update, remove}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::topics_requests", "conformance/fixtures/client-requests.json#topics-create", "conformance/fixtures/client-requests.json#topics-update"]
 core = false
 
 [[ability]]
 id = "broadcasts.crud"
 upstream = "Resend\\Service\\Broadcast::{create, get, list, recipients, update, send, cancel, duplicate, remove}() and ClickedLink::list()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::broadcasts_requests", "conformance/fixtures/client-requests.json#broadcasts-recipients", "conformance/fixtures/client-requests.json#broadcasts-send", "conformance/fixtures/client-requests.json#broadcasts-clicked-links-list"]
 core = true
 
 [[ability]]
 id = "templates.crud"
 upstream = "Resend\\Service\\Template::{create, get, list, update, remove, publish, duplicate}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::templates_requests", "conformance/fixtures/client-requests.json#templates-create", "conformance/fixtures/client-requests.json#templates-publish"]
 core = false
 
 [[ability]]
 id = "webhooks.crud"
 upstream = "Resend\\Service\\Webhook::{create, get, list, update, remove, rotateSigningSecret}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::webhooks_requests", "conformance/fixtures/client-requests.json#webhooks-create", "conformance/fixtures/client-requests.json#webhooks-rotate-signing-secret"]
 core = true
 
 [[ability]]
 id = "webhooks.events"
 upstream = "Resend\\Service\\Webhooks\\Event::{list, get, replay}() and EventAttempt::list()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::webhooks_events_requests", "conformance/fixtures/client-requests.json#webhooks-events-replay", "conformance/fixtures/client-requests.json#webhooks-events-attempts-list"]
 core = false
 
 [[ability]]
 id = "webhooks.verify"
 upstream = "Resend\\WebhookSignature::verify() and Service\\Webhook::verify() (Svix HMAC-SHA256, whsec_ prefix, tolerance, multiple signatures)"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::webhook_signatures", "conformance/fixtures/webhook-signature.json#webhook-verify-multiple-signatures-second-matches", "conformance/fixtures/webhook-signature.json#webhook-verify-timestamp-boundary-old-accepted"]
 core = true
 
 [[ability]]
 id = "automations.crud"
 upstream = "Resend\\Service\\Automation::{create, get, list, update, remove, duplicate, stop}() and Automations\\Run::{get, list}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::automations_requests", "conformance/fixtures/client-requests.json#automations-stop", "conformance/fixtures/client-requests.json#automations-runs-get"]
 core = false
 
 [[ability]]
 id = "events.crud"
 upstream = "Resend\\Service\\Event::{create, get, list, update, remove, send}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::events_requests", "conformance/fixtures/client-requests.json#events-create", "conformance/fixtures/client-requests.json#events-send"]
 core = false
 
 [[ability]]
 id = "inboxes.crud"
 upstream = "Resend\\Service\\Inbox::{create, get, list, update, remove}() with percent-encoded email identifiers"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::inboxes_requests", "conformance/fixtures/client-requests.json#inboxes-create", "conformance/fixtures/client-requests.json#inboxes-get-encoded-email"]
 core = false
 
 [[ability]]
 id = "inboxes.agent"
 upstream = "Resend\\Service\\Inboxes\\Agent::{get, update}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::inboxes_agent_requests", "conformance/fixtures/client-requests.json#inboxes-agent-get", "conformance/fixtures/client-requests.json#inboxes-agent-update"]
 core = false
 
 [[ability]]
 id = "inboxes.drafts"
 upstream = "Resend\\Service\\Inboxes\\Draft::{list, create, get, update, remove, send}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::inboxes_drafts_requests", "conformance/fixtures/client-requests.json#inboxes-drafts-create", "conformance/fixtures/client-requests.json#inboxes-drafts-send"]
 core = false
 
 [[ability]]
 id = "inboxes.labels"
 upstream = "Resend\\Service\\Inboxes\\Label::{list, create, update, remove}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::inboxes_labels_requests", "conformance/fixtures/client-requests.json#inboxes-labels-list", "conformance/fixtures/client-requests.json#inboxes-labels-update"]
 core = false
 
 [[ability]]
 id = "inboxes.threads"
 upstream = "Resend\\Service\\Inboxes\\Thread::{list, search, get, update, remove}(), Threads\\Email::{list, get, reply, forward}(), and Threads\\Label::{add, set, remove}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::inboxes_threads_requests", "conformance/fixtures/client-requests.json#inboxes-threads-search", "conformance/fixtures/client-requests.json#inboxes-threads-emails-reply", "conformance/fixtures/client-requests.json#inboxes-threads-labels-set"]
 core = false
 
 [[ability]]
 id = "logs.read"
 upstream = "Resend\\Service\\Log::{get, list}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::logs_requests", "conformance/fixtures/client-requests.json#logs-get", "conformance/fixtures/client-requests.json#logs-list"]
 core = false
 
 [[ability]]
 id = "suppressions.crud"
 upstream = "Resend\\Service\\Suppression::{get, add, list, remove}() and Suppressions\\Batch::{add, remove}()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::suppressions_requests", "conformance/fixtures/client-requests.json#suppressions-get", "conformance/fixtures/client-requests.json#suppressions-batch-remove"]
 core = false
 
 [[ability]]
 id = "usage.get"
 upstream = "Resend\\Service\\Usage::get()"
-status = "planned"
+status = "covered"
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::usage_requests", "conformance/fixtures/client-requests.json#usage-get"]
 core = false
 
 # ---------------------------------------------------------------------------
