@@ -1,10 +1,10 @@
 # laravel-rust-resend
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-resend/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-resend/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-rust-resend/blob/main/docs/index.md) [![PHP parity: partial](https://img.shields.io/badge/parity-partial%20%C2%B7%20234%20fixtures-yellow?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-resend/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-resend/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://github.com/bowerbird-si/laravel-rust-resend/blob/main/docs/index.md) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20234%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
 <!-- /kit:badges -->
 
-Rust port of [`resend/resend-laravel`](https://github.com/resend/resend-laravel) and [`resend/resend-php`](https://github.com/resend/resend-php): Resend API client, Laravel mail transport, and Svix webhook verification.
+Rust port of [`resend/resend-laravel`](https://github.com/resend/resend-laravel): Resend API client, Laravel mail transport, and Svix webhook verification.
 
 It aims to produce the same output as the PHP package on Laravel for Rust, and is tested against fixtures
 that PHP itself generates.
@@ -15,19 +15,68 @@ that PHP itself generates.
 
 ```toml
 [dependencies]
+laravel-rust = { version = "0.3", default-features = false }
 laravel-rust-resend = { git = "https://github.com/bowerbird-si/laravel-rust-resend" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
 ```rust
-//! Quick start: the README shows this program, and CI builds and runs it.
+//! Configure a Laravel application and use Resend inside its scope.
 
-fn main() {
-    println!("laravel-rust-resend {}", laravel_rust_resend::version());
+use laravel::{
+    Application,
+    mail::{self, Message},
+};
+use laravel_rust_resend::{
+    Resend, ResendServiceProvider, SendEmailOptions, SendEmailRequest, WebhookHeaders, WebhookSignature,
+};
+
+#[tokio::main]
+async fn main() -> laravel::Result<()> {
+    let app = Application::configure()
+        .with_providers(|providers| {
+            providers.add(ResendServiceProvider::new());
+        })
+        .create();
+
+    // Run with --send and RESEND_API_KEY to send both example messages.
+    if std::env::args().any(|arg| arg == "--send") {
+        app.boot().await?;
+        app.scope(async || {
+            let sent = mail::mailer("resend")
+                .to("reader@example.com")
+                .send(
+                    Message::new()
+                        .from("sender@example.com")
+                        .subject("Welcome")
+                        .text("Hello!"),
+                )
+                .await?;
+            println!("{:?}", sent.id());
+
+            let client = Resend::client().await?;
+            let email = SendEmailRequest::new("sender@example.com", "reader@example.com", "SDK example")
+                .text("Hello from the Resend SDK!");
+            let sent = client.emails().send(&email, &SendEmailOptions::default()).await?;
+            println!("{}", sent["id"]);
+            Ok::<(), laravel::Error>(())
+        })
+        .await?;
+    }
+
+    let body = br#"{"type":"email.delivered"}"#;
+    let secret = "whsec_c2VjcmV0";
+    let signature = WebhookSignature::sign(secret, "msg_example", 42, body)?;
+    let headers = WebhookHeaders::new("msg_example", "42", signature);
+    WebhookSignature::verify_at(body, &headers, secret, 300, 42)?;
+    Ok(())
 }
 ```
 
-The same program is [`crates/laravel-rust-resend/examples/quickstart.rs`](https://github.com/bowerbird-si/laravel-rust-resend/blob/main/crates/laravel-rust-resend/examples/quickstart.rs);
-CI builds and runs it.
+The [quickstart example](crates/laravel-rust-resend/examples/quickstart.rs)
+verifies a synthetic signature when run without arguments. To send example mail,
+set `RESEND_API_KEY`, use sender and recipient addresses valid for your account,
+and pass `--send`.
 
 ## PHP parity
 
@@ -36,7 +85,7 @@ Follows [resend/resend-laravel](https://github.com/resend/resend-laravel) 1.7.0 
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| partial | 44 | 34 | 0 | 10 | 234 | 2026-12-15 |
+| full | 44 | 42 | 2 | 0 | 234 | 2026-12-15 |
 
 Fixtures are generated by PHP itself: PHP 8.5, guzzlehttp/guzzle 8.7.0, guzzlehttp/psr7 3.6.1, laravel/framework v13.46.0, resend/resend-laravel v1.7.0, resend/resend-php v1.20.0, symfony/mailer v8.2.1, symfony/mime v8.2.1.
 
@@ -45,7 +94,16 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 ## Differences from PHP
 
-None yet. Every deliberate difference is listed here, with its reason.
+- Laravel for Rust reads a typed `ResendConfig` from `RESEND_*` environment
+  variables and application code. PHP uses a publishable `resend.php` file.
+- The Rust webhook route returns HTTP 403 when the signing secret is unset.
+  Set `RESEND_ALLOW_UNVERIFIED_WEBHOOKS=true` to deliberately accept unsigned
+  deliveries without a secret. PHP accepts unsigned deliveries when its secret
+  is empty. The Rust route also caps the request body and rejects duplicate
+  Svix headers during signature verification.
+- Laravel for Rust 0.3 restricts inline attachment content IDs to ASCII
+  letters, digits, underscores, and hyphens. Use the same ID in
+  `Message::embed` and the HTML `cid:` reference.
 
 ## Installation and configuration
 
@@ -56,12 +114,12 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-resend/blob/main/do
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-resend` | none | — | — | 1.99 |
+| `laravel-rust-resend` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
 | `laravel-rust-resend-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-47 tests · 234 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
+63 tests · 234 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

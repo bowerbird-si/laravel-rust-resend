@@ -730,7 +730,15 @@ async fn api_errors() {
                     expected["class"], "Resend\\Exceptions\\UnserializableResponse",
                     "{id}: error class"
                 );
-                assert_eq!(message, expected["message"], "{id}: error message");
+                if id == "error-non-json-response" {
+                    assert_eq!(
+                        message,
+                        format!("Unexpected Content-Type '{}'", string(&input["content_type"], id)),
+                        "{id}: unexpected content-type message must omit raw response body"
+                    );
+                } else {
+                    assert_eq!(message, expected["message"], "{id}: error message");
+                }
                 assert_eq!(content_type, input["content_type"], "{id}: content type");
                 assert_eq!(json!(status_code), input["status"], "{id}: status code");
             }

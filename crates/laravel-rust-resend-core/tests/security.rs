@@ -106,9 +106,11 @@ async fn non_json_and_transport_errors_keep_credentials_private() {
     let error = client.usage().get().await.unwrap_err();
     server.await.unwrap();
     assert!(!format!("{error} {error:?}").contains(support::TEST_KEY));
-    assert!(
-        matches!(error, ResendError::UnserializableResponse { message, .. } if message.ends_with("[REDACTED]"))
-    );
+    assert!(matches!(
+        error,
+        ResendError::UnserializableResponse { message, .. }
+            if !message.contains(support::TEST_KEY) && message == "Unexpected Content-Type 'text/plain'"
+    ));
 
     let listener = support::listener().await;
     let config = support::config(&listener);
@@ -567,4 +569,38 @@ fn recognized_api_error_names_and_wrapped_code_type() {
     assert!(
         matches!(error, ResendError::Api(error) if error.status_code == 422 && error.error_type == "future_error")
     );
+}
+
+#[test]
+fn non_json_errors_omit_raw_body_and_unknown_4xx_fails_closed() {
+    let body = br#"{"token":"re_new_credential_12345","signing_secret":"whsec_new_secret_67890"}"#;
+    let error = parse_api_response(502, "text/plain; charset=utf-8", body).unwrap_err();
+    let rendered = format!("{error} | {error:?}");
+    assert!(!rendered.contains("re_new_credential_12345"));
+    assert!(!rendered.contains("whsec_new_secret_67890"));
+    assert!(matches!(
+        error,
+        ResendError::UnserializableResponse { ref message, .. }
+            if !message.contains("re_new_credential_12345") && !message.contains("whsec_new_secret_67890")
+    ));
+
+    let error = parse_api_response(
+        422,
+        "application/json",
+        br#"{"name":"unlisted_future_error","message":"Rejected by newer API"}"#,
+    )
+    .unwrap_err();
+    assert!(matches!(
+        error,
+        ResendError::Api(api)
+            if api.status_code == 422
+                && api.error_type == "unlisted_future_error"
+                && api.message == "Rejected by newer API"
+    ));
+
+    let error = parse_api_response(403, "application/json", br#"{"detail":"denied"}"#).unwrap_err();
+    assert!(matches!(
+        error,
+        ResendError::Api(api) if api.status_code == 403 && api.error_type == "application_error"
+    ));
 }

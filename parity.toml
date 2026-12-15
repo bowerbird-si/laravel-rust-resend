@@ -33,7 +33,7 @@ count = 234
 source = "self"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-15
 
 # ---------------------------------------------------------------------------
@@ -289,59 +289,128 @@ core = false
 [[ability]]
 id = "config.api_key"
 upstream = "config('resend.api_key') / RESEND_API_KEY with services.resend.key fallback and ApiKeyIsMissing error"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-resend/tests/conformance.rs::config_defaults",
+    "conformance/fixtures/config-defaults.json#config-default-api-key",
+    "crates/laravel-rust-resend/tests/integration.rs::missing_key_is_lazy_and_mail_config_is_a_fallback",
+]
 core = true
 
 [[ability]]
 id = "config.routes_and_path"
 upstream = "config('resend.routes', 'resend.domain', 'resend.path', 'resend.middleware')"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-resend/tests/conformance.rs::config_defaults",
+    "conformance/fixtures/config-defaults.json#config-default-routes",
+    "conformance/fixtures/config-defaults.json#config-default-domain",
+    "conformance/fixtures/config-defaults.json#config-default-path",
+    "conformance/fixtures/config-defaults.json#config-default-middleware",
+    "crates/laravel-rust-resend/tests/integration.rs::route_path_domain_and_manual_registration",
+]
 core = true
 
 [[ability]]
 id = "config.webhook"
 upstream = "config('resend.webhook.secret') / RESEND_WEBHOOK_SECRET and config('resend.webhook.tolerance') (default 300)"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-resend/tests/conformance.rs::config_defaults",
+    "conformance/fixtures/config-defaults.json#config-default-webhook-secret",
+    "conformance/fixtures/config-defaults.json#config-default-webhook-tolerance",
+    "crates/laravel-rust-resend/tests/integration.rs::reads_environment_and_validates_settings_at_boot",
+    "crates/laravel-rust-resend/tests/integration.rs::config_and_middleware_debug_redact_secrets",
+]
 core = true
 
 [[ability]]
 id = "provider.register_and_boot"
 upstream = "ResendServiceProvider registers client singleton, extends mail with 'resend', and mounts webhook route"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-resend/tests/integration.rs::provider_mail_and_facade_send",
+    "crates/laravel-rust-resend/tests/integration.rs::signed_webhook_dispatches_and_invalid_signature_does_not",
+    "crates/laravel-rust-resend/tests/integration.rs::reads_environment_and_validates_settings_at_boot",
+]
 core = true
 
 [[ability]]
 id = "provider.publish_config"
 upstream = "ResendServiceProvider publishes config/resend.php via vendor:publish --tag=resend-config"
-status = "planned"
+status = "diverged"
+reason = "Laravel for Rust reads typed ResendConfig sections from RESEND_* environment variables and application code instead of publishing a PHP config file via vendor:publish."
+tests = [
+    "crates/laravel-rust-resend/tests/integration.rs::reads_environment_and_validates_settings_at_boot",
+]
 core = false
 
 [[ability]]
 id = "facade.resend"
 upstream = "Resend\\Laravel\\Facades\\Resend facade accessor for the bound Resend client"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-resend/tests/integration.rs::provider_mail_and_facade_send",
+    "crates/laravel-rust-resend/tests/integration.rs::missing_key_is_lazy_and_mail_config_is_a_fallback",
+]
 core = true
 
 [[ability]]
 id = "mail.transport"
 upstream = "ResendTransportFactory sends emails with headers, tags, idempotency key, attachments, inline CID, and error propagation"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-resend/tests/conformance.rs::transport_cases",
+    "conformance/fixtures/laravel-adapter.json#transport-basic-email",
+    "conformance/fixtures/laravel-adapter.json#transport-cc-bcc-reply-to",
+    "conformance/fixtures/laravel-adapter.json#transport-custom-headers-tags-idempotency",
+    "conformance/fixtures/laravel-adapter.json#transport-attachments-binary-and-calendar",
+    "conformance/fixtures/laravel-adapter.json#transport-inline-attachment-cid",
+    "conformance/fixtures/laravel-adapter.json#transport-api-error-throws",
+    "crates/laravel-rust-resend/tests/integration.rs::mailer_overrides_and_transport_options",
+    "crates/laravel-rust-resend/tests/integration.rs::invalid_email_id_and_echoed_key",
+]
 core = true
 
 [[ability]]
 id = "webhook.middleware"
 upstream = "VerifyWebhookSignature middleware verifies Svix headers and aborts 403 on failure"
-status = "planned"
+status = "diverged"
+reason = "The Rust webhook endpoint returns HTTP 403 when the signing secret is unset unless allow_unverified_webhooks is explicitly enabled. PHP skips signature verification when the secret is empty."
+tests = [
+    "crates/laravel-rust-resend/tests/conformance.rs::middleware_cases",
+    "conformance/fixtures/laravel-adapter.json#webhook-middleware-valid-signature",
+    "conformance/fixtures/laravel-adapter.json#webhook-middleware-invalid-signature",
+    "conformance/fixtures/laravel-adapter.json#webhook-middleware-stale-timestamp",
+    "crates/laravel-rust-resend/tests/integration.rs::signed_webhook_dispatches_and_invalid_signature_does_not",
+    "crates/laravel-rust-resend/tests/integration.rs::missing_webhook_secret_requires_explicit_opt_in",
+    "crates/laravel-rust-resend/tests/integration.rs::webhook_rejects_oversize_and_duplicate_signature",
+    "crates/laravel-rust-resend/tests/integration.rs::webhook_rejects_trailers",
+]
 core = true
 
 [[ability]]
 id = "webhook.controller"
 upstream = "WebhookController::handleWebhook validates JSON payload (400), dispatches typed events (200), forwards svix-* headers, and ignores unknown event types"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-resend/tests/conformance.rs::controller_cases",
+    "conformance/fixtures/laravel-adapter.json#webhook-controller-no-svix-headers",
+    "conformance/fixtures/laravel-adapter.json#webhook-controller-unknown-event",
+    "conformance/fixtures/laravel-adapter.json#webhook-controller-invalid-json",
+    "conformance/fixtures/laravel-adapter.json#webhook-controller-missing-type",
+]
 core = true
 
 [[ability]]
 id = "webhook.events"
 upstream = "All 37 Resend\\Laravel\\Events\\* webhook event classes with payload and Svix headers"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-resend/tests/conformance.rs::controller_cases",
+    "conformance/fixtures/laravel-adapter.json#webhook-event-contact-topics-updated",
+    "conformance/fixtures/laravel-adapter.json#webhook-event-email-delivered",
+    "conformance/fixtures/laravel-adapter.json#webhook-event-inbox-thread-unassigned",
+    "conformance/fixtures/laravel-adapter.json#webhook-event-topic-updated",
+]
 core = true

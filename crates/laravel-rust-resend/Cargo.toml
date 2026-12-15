@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-resend"
-description = "Rust port of resend/resend-laravel and resend/resend-php: Resend API client, mail transport, and webhook verification. Community package, not affiliated with Laravel."
+description = "Rust port of resend/resend-laravel: Resend API client, mail transport, and webhook verification. Community package, not affiliated with Laravel."
 documentation = "https://docs.rs/laravel-rust-resend"
 readme = "README.md"
 keywords = ["laravel", "resend", "resend-laravel", "email", "webhooks"]
@@ -15,6 +15,16 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+laravel-rust = { version = "0.3", default-features = false }
+laravel-rust-resend-core = { version = "0.1.0", path = "../laravel-rust-resend-core" }
+http-body-util = "0.1"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "io-util", "time"] }
 
 [lints]
 workspace = true

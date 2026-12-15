@@ -1,4 +1,4 @@
-# Resend core threat model
+# Resend package threat model
 
 The client sends a bearer credential and message data to the configured Resend
 endpoint. It also parses remote API responses and verifies webhook requests
@@ -20,3 +20,24 @@ and do not count toward the client's inline byte budget.
 Timestamp tolerance limits replay age. Applications that need once-only
 processing must deduplicate webhook message IDs during that window. Verify
 against the original request body before JSON parsing.
+
+## Laravel adapter
+
+| Boundary | Risk | Control |
+| --- | --- | --- |
+| Public webhook route | Requests reach event listeners without a configured signing secret | The webhook route uses Svix authentication without the browser CSRF middleware. A missing secret returns HTTP 403 by default. An application can explicitly allow unsigned deliveries when it has no signing secret. |
+| Webhook body | Excessive buffering, untrusted trailers, or parsing changes the signed data | The signature middleware counts raw frame bytes and rejects excess with HTTP 413. Read failures and trailers return HTTP 400. Verification uses the original bytes, which are passed unchanged to the handler. The handler also enforces a cap when mounted directly. |
+| Signature headers | Repeated header lines create disagreement about the message being verified | The middleware rejects duplicate `svix-*` headers, verifies the initial headers and attaches their authenticated values to the request. The controller forwards those values to listeners. |
+| Message mapping | Header overrides alter envelope fields or leak an idempotency key into the delivered message | The adapter skips envelope and content headers in the custom header map. It passes the Resend idempotency key only as an API option. The SDK validates outgoing header names and values. |
+| Mail attachments | Malformed attachment metadata, unsafe URLs or large inline data reaches the provider | The transport delegates attachment validation to the SDK, keeps inline content IDs and sends remote attachments as credential-free HTTPS URLs. Laravel's mail pipeline also limits the local and storage attachments it loads. |
+| Configuration and errors | Diagnostics reveal an API key or signing secret | Adapter configuration, signature middleware and transport redact secret fields in debug output. Configuration validation uses fixed diagnostic text. The SDK scrubs echoed API keys from remote errors. |
+
+A manually mounted controller needs signature middleware if it receives public
+deliveries. Trust the endpoint configuration for named mailers as well as the
+singleton client. A mailer-specific endpoint receives that mailer's effective
+credential. Event listeners still need application-level deduplication for
+operations that must run once.
+
+Send webhooks as JSON. Laravel's global method-spoofing middleware can inspect
+form or multipart requests before route middleware runs. The Resend body limit
+applies at the signature middleware and handler boundaries.

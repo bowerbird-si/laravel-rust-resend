@@ -139,12 +139,9 @@ pub(crate) fn parse_response(
         .next()
         .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("application/json"))
     {
-        let body = redact(&String::from_utf8_lossy(body));
-        let preview = body.floor_char_boundary(200);
         return Err(decode_error(format!(
-            "Unexpected Content-Type '{}'. Response body: {}",
+            "Unexpected Content-Type '{}'",
             redact(content_type),
-            &body[..preview]
         )));
     }
     if body.iter().all(u8::is_ascii_whitespace) {
@@ -153,11 +150,14 @@ pub(crate) fn parse_response(
     let decoded: Value = serde_json::from_slice(body).map_err(|_| decode_error("Syntax error".to_owned()))?;
     if status_code >= 400 {
         let error = decoded.get("error").filter(|value| !value.is_null()).or_else(|| {
-            decoded
+            let has_known_name = decoded
                 .get("name")
                 .and_then(Value::as_str)
-                .filter(|name| RESEND_ERROR_NAMES.contains(name))
-                .map(|_| &decoded)
+                .is_some_and(|name| RESEND_ERROR_NAMES.contains(&name));
+            let has_error_fields = decoded.get("name").and_then(Value::as_str).is_some()
+                || decoded.get("type").and_then(Value::as_str).is_some()
+                || decoded.get("message").and_then(Value::as_str).is_some();
+            (has_known_name || has_error_fields).then_some(&decoded)
         });
         if let Some(error) = error {
             let code = error
@@ -192,6 +192,12 @@ pub(crate) fn parse_response(
             }
             .into());
         }
+        return Err(ApiError {
+            status_code,
+            error_type: "application_error".to_owned(),
+            message: "Resend rejected the request".to_owned(),
+        }
+        .into());
     }
     if !(200..300).contains(&status_code) {
         return Err(ApiError {
