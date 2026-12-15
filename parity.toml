@@ -44,7 +44,7 @@ verified = 2026-12-15
 id = "client.base_uri"
 upstream = "Resend\\ValueObjects\\Transporter\\BaseUri::from() and RESEND_BASE_URL resolution"
 status = "covered"
-tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::base_uri", "conformance/fixtures/client-requests.json#base-uri-bare-host", "conformance/fixtures/client-requests.json#base-uri-http-local"]
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::base_uri", "conformance/fixtures/client-requests.json#base-uri-bare-host", "conformance/fixtures/client-requests.json#base-uri-http-local", "crates/laravel-rust-resend-core/tests/security.rs::client_new_reads_base_url_in_isolated_process"]
 core = true
 
 [[ability]]
@@ -57,8 +57,9 @@ core = true
 [[ability]]
 id = "client.errors"
 upstream = "Resend\\Transporters\\HttpTransporter JSON ErrorException, UnserializableResponse, TransporterException, and empty ID validation"
-status = "covered"
-tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::api_errors", "conformance/fixtures/client-errors.json#error-resend-wrapped-error-object", "conformance/fixtures/client-errors.json#error-empty-resource-id"]
+status = "diverged"
+reason = "Non-JSON decode errors omit raw response body excerpts, credential-issuing errors use fixed messages, and every HTTP 4xx/5xx JSON response fails closed as an API error."
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::api_errors", "conformance/fixtures/client-errors.json#error-resend-wrapped-error-object", "conformance/fixtures/client-errors.json#error-empty-resource-id", "crates/laravel-rust-resend-core/tests/security.rs::credential_responses_and_errors_redact_bearer_and_issued_secrets"]
 core = true
 
 # ---------------------------------------------------------------------------
@@ -208,8 +209,9 @@ core = false
 [[ability]]
 id = "webhooks.verify"
 upstream = "Resend\\WebhookSignature::verify() and Service\\Webhook::verify() (Svix HMAC-SHA256, whsec_ prefix, tolerance, multiple signatures)"
-status = "covered"
-tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::webhook_signatures", "conformance/fixtures/webhook-signature.json#webhook-verify-multiple-signatures-second-matches", "conformance/fixtures/webhook-signature.json#webhook-verify-timestamp-boundary-old-accepted"]
+status = "diverged"
+reason = "Verifies Svix HMAC-SHA256 signatures in constant time with strict standard base64 secret decoding, strict signed decimal Unix timestamps, and duplicate svix-* header rejection."
+tests = ["crates/laravel-rust-resend-core/tests/conformance.rs::webhook_signatures", "conformance/fixtures/webhook-signature.json#webhook-verify-multiple-signatures-second-matches", "conformance/fixtures/webhook-signature.json#webhook-verify-timestamp-boundary-old-accepted", "crates/laravel-rust-resend-core/tests/security.rs::webhook_timestamps_enforce_strict_decimal_and_wide_tolerance"]
 core = true
 
 [[ability]]
@@ -294,13 +296,15 @@ tests = [
     "crates/laravel-rust-resend/tests/conformance.rs::config_defaults",
     "conformance/fixtures/config-defaults.json#config-default-api-key",
     "crates/laravel-rust-resend/tests/integration.rs::missing_key_is_lazy_and_mail_config_is_a_fallback",
+    "crates/laravel-rust-resend/tests/integration.rs::global_sdk_key_does_not_inherit_the_named_mailer_endpoint",
 ]
 core = true
 
 [[ability]]
 id = "config.routes_and_path"
 upstream = "config('resend.routes', 'resend.domain', 'resend.path', 'resend.middleware')"
-status = "covered"
+status = "diverged"
+reason = "Laravel for Rust mounts custom route middleware via a route group around register_webhook_routes when routes = false and addresses routes by handler/path rather than PHP's resend.webhook string name."
 tests = [
     "crates/laravel-rust-resend/tests/conformance.rs::config_defaults",
     "conformance/fixtures/config-defaults.json#config-default-routes",
@@ -352,6 +356,7 @@ status = "covered"
 tests = [
     "crates/laravel-rust-resend/tests/integration.rs::provider_mail_and_facade_send",
     "crates/laravel-rust-resend/tests/integration.rs::missing_key_is_lazy_and_mail_config_is_a_fallback",
+    "crates/laravel-rust-resend/tests/integration.rs::global_sdk_key_does_not_inherit_the_named_mailer_endpoint",
 ]
 core = true
 
@@ -376,7 +381,7 @@ core = true
 id = "webhook.middleware"
 upstream = "VerifyWebhookSignature middleware verifies Svix headers and aborts 403 on failure"
 status = "diverged"
-reason = "The webhook route requires a configured signing secret by default and returns HTTP 403 when unset unless allow_unverified_webhooks is explicitly enabled; it also enforces a request body cap and rejects duplicate Svix headers."
+reason = "The webhook route requires a configured signing secret by default and returns HTTP 403 when unset unless allow_unverified_webhooks is explicitly enabled; it also requires a completed signature gate before event dispatch, enforces a request body cap, and rejects form media types and duplicate Svix headers."
 tests = [
     "crates/laravel-rust-resend/tests/conformance.rs::middleware_cases",
     "conformance/fixtures/laravel-adapter.json#webhook-middleware-valid-signature",
@@ -386,6 +391,8 @@ tests = [
     "crates/laravel-rust-resend/tests/integration.rs::missing_webhook_secret_requires_explicit_opt_in",
     "crates/laravel-rust-resend/tests/integration.rs::webhook_rejects_oversize_and_duplicate_signature",
     "crates/laravel-rust-resend/tests/integration.rs::webhook_rejects_trailers",
+    "crates/laravel-rust-resend/tests/integration.rs::registered_webhook_rejects_form_media_before_authentication",
+    "crates/laravel-rust-resend/tests/integration.rs::directly_mounted_webhook_handler_requires_the_signature_gate",
 ]
 core = true
 

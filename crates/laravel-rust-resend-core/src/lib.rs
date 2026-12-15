@@ -1,7 +1,7 @@
 //! Async Resend API client and Svix webhook verification.
 //!
 //! The service methods follow the PHP SDK under `Resend::client()`.
-//! Successful responses retain all fields as JSON.
+//! Successful responses retain all fields as JSON. Credential-issuing operations return a redacted wrapper.
 //!
 //! ```no_run
 //! # async fn send() -> Result<(), laravel_rust_resend_core::ResendError> {
@@ -24,7 +24,10 @@ mod models;
 mod services;
 pub mod webhook_signature;
 
-pub use client::{ApiKey, BaseUri, ClientConfig, ResendClient};
+pub use client::{
+    ApiKey, BaseUri, ClientConfig, DEFAULT_MAX_BATCH_BYTES, DEFAULT_MAX_BATCH_SIZE,
+    DEFAULT_MAX_RESPONSE_BYTES, ResendClient,
+};
 pub use error::{ApiError, ResendError, parse_api_response};
 pub use models::*;
 pub use services::*;

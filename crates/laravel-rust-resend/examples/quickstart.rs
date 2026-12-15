@@ -5,7 +5,8 @@ use laravel::{
     mail::{self, Message},
 };
 use laravel_rust_resend::{
-    Resend, ResendServiceProvider, SendEmailOptions, SendEmailRequest, WebhookHeaders, WebhookSignature,
+    Resend, ResendServiceProvider, ScheduledAt, SendEmailOptions, SendEmailRequest, WebhookHeaders,
+    WebhookSignature,
 };
 
 #[tokio::main]
@@ -26,6 +27,7 @@ async fn main() -> laravel::Result<()> {
                     Message::new()
                         .from("sender@example.com")
                         .subject("Welcome")
+                        .with(ScheduledAt::new("in 5 minutes"))
                         .text("Hello!"),
                 )
                 .await?;

@@ -175,8 +175,8 @@ async fn mailer_overrides_and_transport_options() {
             .from("sender@example.com")
             .with(template.clone())
             .with(Topic::new("topic_example"))
-            .with(ScheduledAt("in 1 hour".into()))
-            .with(IdempotencyKey("transport-key".into()))
+            .with(ScheduledAt::new("in 1 hour"))
+            .with(IdempotencyKey::new("transport-key"))
             .header("rEsEnD-IdEmPoTeNcY-kEy", "header-key")
             .attach(Attachment::from_url("https://example.com/report.pdf").content_type("application/pdf"))
             .attach(Attachment::from_bytes(vec![0xff, 0x00], "encoded.ics").content_type("text/calendar"));
@@ -548,4 +548,172 @@ async fn transport_strips_resend_email_id_header_and_rejects_control_char_id() {
     let headers = recorded.body["headers"].as_object().unwrap();
     assert!(!headers.contains_key("X-Resend-Email-ID"));
     assert_eq!(headers["X-Allowed"], "ok");
+}
+
+#[tokio::test]
+async fn global_sdk_key_does_not_inherit_the_named_mailer_endpoint() {
+    const STAGING_KEY: &str = "test-only-staging-key";
+    let case = "global-and-staging-credentials";
+    let mut staging = MockResend::new(case, StatusCode::OK, json!({"id": "em_staging"})).await;
+    let endpoint = staging.url.clone();
+    let app = app_builder()
+        .with_config(move |config, _| {
+            let resend = config.section_mut::<ResendConfig>();
+            resend.api_key = Some(TEST_KEY.into());
+            resend.base_url = None;
+            config
+                .mail
+                .add_mailer("staging", MailerSettings::new(STAGING_KEY).endpoint(&endpoint));
+        })
+        .create();
+    app.boot().await.unwrap();
+
+    app.scope(async || {
+        let sdk = Resend::client().await.unwrap();
+        // Inspect the SDK's effective destination without contacting the production API.
+        assert_eq!(sdk.base_uri().as_str(), "https://api.resend.com/");
+        let sent = mail::mailer("staging")
+            .to("reader@example.com")
+            .send(email())
+            .await
+            .unwrap();
+        assert_eq!(sent.id(), Some("em_staging"));
+    })
+    .await;
+    let request = staging.received(case).await;
+    assert_eq!(request.headers["authorization"], format!("Bearer {STAGING_KEY}"));
+}
+
+#[tokio::test]
+async fn mail_transport_rejects_error_code_on_http_success() {
+    for code_field in ["statusCode", "code"] {
+        let mock = MockResend::new(
+            code_field,
+            StatusCode::OK,
+            json!({"id": "em_1", (code_field): 422, "name": "validation_error", "message": "Rejected"}),
+        )
+        .await;
+        let endpoint = mock.url.clone();
+        let app = app_builder()
+            .with_config(move |config, _| {
+                let resend = config.section_mut::<ResendConfig>();
+                resend.api_key = Some(TEST_KEY.into());
+                resend.base_url = Some(endpoint.clone());
+            })
+            .create();
+        app.scope(async || {
+            let error = mail::mailer("resend")
+                .to("reader@example.com")
+                .send(email())
+                .await
+                .unwrap_err();
+            let api = error
+                .chain()
+                .find_map(|cause| {
+                    if let Some(laravel_rust_resend::ResendError::Api(api)) =
+                        cause.downcast_ref::<laravel_rust_resend::ResendError>()
+                    {
+                        Some(api)
+                    } else {
+                        cause.downcast_ref::<laravel_rust_resend::ApiError>()
+                    }
+                })
+                .unwrap_or_else(|| panic!("expected API error: {error:#}"));
+            assert_eq!(
+                (api.status_code, api.error_type.as_str(), api.message.as_str()),
+                (422, "validation_error", "Rejected")
+            );
+        })
+        .await;
+    }
+}
+
+#[tokio::test]
+async fn registered_webhook_rejects_form_media_before_authentication() {
+    let app = app_builder()
+        .with_config(|config, _| {
+            config.section_mut::<ResendConfig>().webhook_secret = Some(TEST_SECRET.into());
+        })
+        .create();
+    app.scope(async || {
+        let fake = event::fake();
+        for (media_type, body) in [
+            ("application/x-www-form-urlencoded", "type=email.delivered"),
+            ("multipart/form-data; boundary=example", "--example--\r\n"),
+            (
+                "Application/X-WWW-Form-Urlencoded; charset=utf-8",
+                "type=email.delivered",
+            ),
+        ] {
+            let response = app
+                .post("/resend/webhook")
+                .header("content-type", media_type)
+                .body(body)
+                .await;
+            assert_eq!(
+                response.status(),
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                "{media_type}"
+            );
+        }
+        fake.assert_nothing_dispatched();
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn directly_mounted_webhook_handler_requires_the_signature_gate() {
+    let app = app_builder()
+        .with_config(|config, _| {
+            let resend = config.section_mut::<ResendConfig>();
+            resend.routes = false;
+            resend.allow_unverified_webhooks = true;
+        })
+        .with_routing(|routes, _| {
+            routes.routes(|router| {
+                router.post("/direct", |raw| {
+                    laravel_rust_resend::handle_webhook(Request::from_http(raw))
+                });
+            });
+        })
+        .create();
+    app.scope(async || {
+        let fake = event::fake();
+        for body in [DELIVERY, "invalid JSON"] {
+            app.post("/direct")
+                .header("content-type", "application/json")
+                .body(body)
+                .await
+                .assert_forbidden();
+        }
+        fake.assert_nothing_dispatched();
+    })
+    .await;
+}
+
+#[test]
+fn explicit_domain_must_be_nonempty_and_contain_no_whitespace() {
+    let mut config = ResendConfig::default();
+    for domain in ["", "bad domain"] {
+        config.domain = Some(domain.to_owned());
+        assert_eq!(config.validate(), Err(ConfigError::Domain));
+    }
+}
+
+#[path = "../../../fuzz/checks/parse_webhook_payload.rs"]
+mod webhook_payload_fuzz;
+
+#[test]
+fn replays_webhook_payload_fuzz_corpus() {
+    let corpus =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/corpus/parse_webhook_payload");
+    let mut seeds = 0;
+    for entry in std::fs::read_dir(corpus).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_file() && !path.file_name().unwrap().to_string_lossy().starts_with('.') {
+            webhook_payload_fuzz::check(&std::fs::read(&path).unwrap());
+            seeds += 1;
+        }
+    }
+    assert!(seeds > 0, "empty webhook payload corpus");
 }

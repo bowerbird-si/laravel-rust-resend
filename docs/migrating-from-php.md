@@ -55,8 +55,11 @@ async fn send_welcome(from: &str, to: &str) -> laravel::Result<serde_json::Value
 
 ## Deliberate differences
 
-- **Typed configuration (`provider.publish_config`):** Laravel for Rust reads `ResendConfig` from `RESEND_*` environment variables and `with_config` callbacks instead of publishing a PHP config file via `vendor:publish`.
-- **Fail-closed webhook verification (`webhook.middleware`):** The Rust webhook route requires `RESEND_WEBHOOK_SECRET` by default and returns HTTP `403 Forbidden` when unset. Set `RESEND_ALLOW_UNVERIFIED_WEBHOOKS=true` only when unsigned deliveries are explicitly intended. The middleware also enforces a 1 MiB body limit by default (`RESEND_MAX_WEBHOOK_BODY_BYTES`) and rejects duplicate `svix-*` headers.
+- Configure a typed `ResendConfig` through `RESEND_*` environment variables and application code.
+- For custom route middleware, set `routes = false` and mount `register_webhook_routes` inside a route group. Address the route by handler or path.
+- Non-JSON decode errors omit response body excerpts. Credential-issuing API errors use fixed messages. Every JSON response with HTTP status 4xx or 5xx returns an API error.
+- Svix verification compares HMAC-SHA256 signatures in constant time, decodes signing secrets as strict standard base64, parses timestamps as strict signed decimal Unix seconds, and rejects duplicate `svix-*` headers.
+- The webhook handler requires the signature middleware. The middleware rejects unsigned requests by default, enforces a 1 MiB body limit by default, rejects trailers with HTTP 400, and rejects form media types with HTTP 415. Set `RESEND_ALLOW_UNVERIFIED_WEBHOOKS=true` to accept unsigned deliveries when a signing secret is unset.
 
 ## Migration traps
 

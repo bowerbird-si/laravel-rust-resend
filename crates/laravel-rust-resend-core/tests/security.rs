@@ -604,3 +604,225 @@ fn non_json_errors_omit_raw_body_and_unknown_4xx_fails_closed() {
         ResendError::Api(api) if api.status_code == 403 && api.error_type == "application_error"
     ));
 }
+
+#[test]
+fn client_new_reads_base_url_in_isolated_process() {
+    const CHILD: &str = "RESEND_TEST_BASE_URL_CHILD";
+    const OVERRIDE: &str = "https://resend.example.test/v1/";
+    const DEFAULT_URL: &str = "https://api.resend.com/";
+
+    if std::env::var_os(CHILD).is_some() {
+        let expected = if std::env::var("RESEND_BASE_URL").unwrap().is_empty() {
+            DEFAULT_URL
+        } else {
+            OVERRIDE
+        };
+        let key = ApiKey::new(support::TEST_KEY).unwrap();
+        assert_eq!(
+            ResendClient::new(key.clone()).unwrap().base_uri().as_str(),
+            expected
+        );
+        assert_eq!(
+            ResendClient::with_config(ClientConfig::new(key))
+                .unwrap()
+                .base_uri()
+                .as_str(),
+            DEFAULT_URL
+        );
+        return;
+    }
+
+    for base in [OVERRIDE, ""] {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "client_new_reads_base_url_in_isolated_process"])
+            .env(CHILD, "1")
+            .env("RESEND_BASE_URL", base)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+    }
+}
+
+#[tokio::test]
+async fn response_budget_applies_to_declared_and_chunked_bodies() {
+    for status in [200, 500] {
+        for (size_headers, body) in [
+            // No body is sent, so a client attempting to read it reports a transport error.
+            ("Content-Length: 17", ""),
+            (
+                "Transfer-Encoding: chunked",
+                "8\r\n12345678\r\n9\r\n987654321\r\n0\r\n\r\n",
+            ),
+        ] {
+            let local = support::listener().await;
+            let client = ResendClient::with_config(support::config(&local).max_response_bytes(16)).unwrap();
+            let server = support::serve_raw(
+                local,
+                "response-limit",
+                format!(
+                    "HTTP/1.1 {status} Fixture\r\nContent-Type: application/json\r\n{size_headers}\r\nConnection: close\r\n\r\n{body}"
+                ),
+            );
+            let error = client.emails().get("em_fixture").await.unwrap_err();
+            assert!(
+                matches!(
+                    error,
+                    ResendError::UnserializableResponse { status_code, content_type, message }
+                        if status_code == status && content_type == "application/json"
+                            && message == "Resend response exceeded maximum allowed size"
+                ),
+                "{status} {size_headers}"
+            );
+            server.await.unwrap();
+        }
+    }
+}
+
+#[tokio::test]
+async fn credential_responses_and_errors_redact_bearer_and_issued_secrets() {
+    const ISSUED: &str = "synthetic-new-credential";
+    for (operation, field) in [
+        ("create-key", "token"),
+        ("create-webhook", "signing_secret"),
+        ("rotate", "signing_secret"),
+    ] {
+        for status in [200, 400, 500] {
+            let name = if status == 400 { "validation_error" } else { ISSUED };
+            let body = json!({
+                "id": "issued_id",
+                (field): ISSUED,
+                "metadata": {"secret": ISSUED, "api_key": support::TEST_KEY, "key": ISSUED},
+                "name": name,
+                "message": format!("{ISSUED} {}", support::TEST_KEY),
+            });
+            let (client, server) =
+                support::mock(operation, status, "application/json", &body.to_string()).await;
+            let result = match operation {
+                "create-key" => {
+                    client
+                        .api_keys()
+                        .create(&CreateApiKeyRequest::new("fixture"))
+                        .await
+                }
+                "create-webhook" => {
+                    client
+                        .webhooks()
+                        .create(&CreateWebhookRequest::new(
+                            "https://webhooks.example.test",
+                            vec!["email.delivered".to_owned()],
+                        ))
+                        .await
+                }
+                _ => client.webhooks().rotate_signing_secret("wh_fixture").await,
+            };
+            assert_eq!(
+                server.await.unwrap().headers["authorization"],
+                format!("Bearer {}", support::TEST_KEY)
+            );
+
+            let formatted = if status == 200 {
+                let response = result.unwrap();
+                assert_eq!(response.id(), Some("issued_id"));
+                match field {
+                    "token" => assert_eq!(response.token(), Some(ISSUED)),
+                    _ => assert_eq!(response.signing_secret(), Some(ISSUED)),
+                }
+                assert_eq!(response.expose_value(), &body);
+                let formatted = format!("{response:?} {response}");
+                assert!(formatted.contains("[REDACTED]"));
+                assert_eq!(response.into_value(), body);
+                formatted
+            } else {
+                let error = result.unwrap_err();
+                let ResendError::Api(api) = &error else {
+                    panic!("expected API error, got {error:?}");
+                };
+                assert_eq!(api.message, "Resend rejected the credential request");
+                assert_eq!(
+                    api.error_type,
+                    if status == 400 { name } else { "application_error" }
+                );
+                format!("{error:?} {error}")
+            };
+            assert!(!formatted.contains(ISSUED));
+            assert!(!formatted.contains(support::TEST_KEY));
+        }
+    }
+}
+
+#[tokio::test]
+async fn batch_limits_apply_to_message_count_and_encoded_bytes() {
+    let local = support::listener().await;
+    let client = ResendClient::with_config(support::config(&local)).unwrap();
+    let options = BatchOptions::default();
+    let too_many = vec![email(); DEFAULT_MAX_BATCH_SIZE + 1];
+    let result = client.batch().send(&too_many, &options).await;
+    assert!(matches!(result, Err(ResendError::InvalidInput(message)) if message.contains("message count")));
+
+    let client = ResendClient::with_config(support::config(&local).max_batch_size(1)).unwrap();
+    assert_invalid(
+        client.batch().send(&[email(), email()], &options).await,
+        "custom batch count",
+    );
+
+    let attachment = EmailAttachment::from_bytes("a.txt", b"abc", "text/plain").unwrap();
+    let message = email()
+        .html("<p>Some \"escaped\" HTML</p>")
+        .header("X-Test", "a\tb")
+        .attachments(vec![attachment]);
+    let messages = &[message.clone(), message];
+    let encoded = serde_json::to_vec(messages).unwrap();
+    let client = ResendClient::with_config(
+        support::config(&local)
+            .max_batch_bytes(encoded.len() - 1)
+            .max_attachment_bytes(3),
+    )
+    .unwrap();
+    let result = client.batch().send(messages, &options).await;
+    assert!(matches!(result, Err(ResendError::InvalidInput(message)) if message.contains("encoded size")));
+    assert!(timeout(Duration::from_millis(100), local.accept()).await.is_err());
+
+    let client = ResendClient::with_config(
+        support::config(&local)
+            .max_batch_bytes(encoded.len())
+            .max_attachment_bytes(3),
+    )
+    .unwrap();
+    let server = support::serve(
+        local,
+        "batch-limit",
+        200,
+        "Content-Type: application/json\r\n".into(),
+        "{}",
+    );
+    client.batch().send(messages, &options).await.unwrap();
+    assert_eq!(server.await.unwrap().body, encoded);
+}
+
+#[path = "../../../fuzz/checks/parse_api_response.rs"]
+mod api_response_fuzz;
+#[path = "../../../fuzz/checks/verify_webhook_signature.rs"]
+mod signature_fuzz;
+
+#[test]
+fn replays_api_response_and_signature_fuzz_corpora() {
+    let corpus = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/corpus");
+    for (target, check) in [
+        ("parse_api_response", api_response_fuzz::check as fn(&[u8])),
+        ("verify_webhook_signature", signature_fuzz::check),
+    ] {
+        let mut seeds = 0;
+        for entry in std::fs::read_dir(corpus.join(target)).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_file() && !path.file_name().unwrap().to_string_lossy().starts_with('.') {
+                check(&std::fs::read(&path).unwrap());
+                seeds += 1;
+            }
+        }
+        assert!(seeds > 0, "empty corpus for {target}");
+    }
+}

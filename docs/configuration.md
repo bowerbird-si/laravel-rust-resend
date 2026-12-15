@@ -44,8 +44,12 @@ let _app = Application::configure()
 ## API key resolution order
 
 1. `ResendConfig::api_key` (`RESEND_API_KEY`) when set and non-empty.
-2. Any Laravel `config.mail` mailer configured as `MailerConfig::Resend` with a non-empty `key`.
+2. The first Laravel `MailerConfig::Resend` with a non-empty `key`, in mailer name order.
 3. If neither is set, resolving `ResendClient` or sending mail returns `ApiKeyIsMissing`.
+
+The SDK client pairs the global key with `base_url` or the default Resend
+endpoint. When it uses a mailer key, it takes `base_url` if set, then that
+mailer's endpoint if non-empty, then the default endpoint.
 
 Resolution is lazy, so an application that only verifies webhooks does not fail at boot when `RESEND_API_KEY` is unset.
 
@@ -62,8 +66,14 @@ Resolution is lazy, so an application that only verifies webhooks does not fail 
 
 ## Core client settings (`ClientConfig`)
 
-When using `laravel-rust-resend-core` directly, build a `ClientConfig` to tune timeouts, base URL, user agent, or the per-email attachment budget:
+When using `laravel-rust-resend-core` directly, build a `ClientConfig` to tune timeouts, the base URL, the user agent, and request and response budgets.
 
+Use `ResendClient::new` to read the optional `RESEND_BASE_URL` override.
+`ResendClient::with_config` takes its endpoint directly from `ClientConfig`.
+
+- `max_response_bytes` defaults to 10 MiB.
+- `max_batch_size` defaults to 100 messages.
+- `max_batch_bytes` defaults to 40 MiB of serialized JSON.
 - `connect_timeout`: defaults to 10 seconds.
 - `request_timeout`: defaults to 30 seconds.
 - `max_attachment_bytes`: defaults to 40 MiB (`DEFAULT_MAX_ATTACHMENT_BYTES`).

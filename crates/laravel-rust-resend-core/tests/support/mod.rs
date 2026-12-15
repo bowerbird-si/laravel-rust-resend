@@ -43,11 +43,15 @@ pub fn serve(
     headers: String,
     body: &str,
 ) -> JoinHandle<Request> {
-    let id = id.to_owned();
     let response = format!(
         "HTTP/1.1 {status} Fixture\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
     );
+    serve_raw(listener, id, response)
+}
+
+pub fn serve_raw(listener: TcpListener, id: &str, response: String) -> JoinHandle<Request> {
+    let id = id.to_owned();
     tokio::spawn(async move {
         timeout(Duration::from_secs(5), async {
             let (mut stream, _) = listener.accept().await.unwrap_or_else(|_| panic!("{id}: accept"));

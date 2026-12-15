@@ -75,10 +75,20 @@ impl fmt::Debug for ResendConfig {
 impl ResendConfig {
     /// Resolves PHP's `resend.api_key` with the equivalent of `services.resend.key` as fallback.
     pub fn effective_api_key<'a>(&'a self, config: &'a Config) -> Option<&'a str> {
-        self.api_key
-            .as_deref()
-            .filter(|key| !key.is_empty())
-            .or_else(|| fallback_mailer(config).map(|mailer| mailer.key.as_str()))
+        self.effective_client_credentials(config).map(|(key, _)| key)
+    }
+
+    pub(crate) fn effective_client_credentials<'a>(
+        &'a self,
+        config: &'a Config,
+    ) -> Option<(&'a str, Option<&'a str>)> {
+        let endpoint = self.base_url.as_deref();
+        if let Some(key) = self.api_key.as_deref().filter(|key| !key.is_empty()) {
+            return Some((key, endpoint));
+        }
+        let mailer = fallback_mailer(config)?;
+        let mailer_endpoint = (!mailer.endpoint.is_empty()).then_some(mailer.endpoint.as_str());
+        Some((&mailer.key, endpoint.or(mailer_endpoint)))
     }
 
     /// Checks the endpoint, route settings and signing secret from PHP's `config/resend.php`.
@@ -92,33 +102,34 @@ impl ResendConfig {
         if let Some(secret) = &self.webhook_secret {
             WebhookSecret::new(secret).map_err(|_| ConfigError::WebhookSecret)?;
         }
-        if self
-            .domain
-            .as_ref()
-            .is_some_and(|domain| domain.chars().any(char::is_control))
-        {
+        if self.domain.as_ref().is_some_and(|domain| {
+            domain.is_empty() || domain.chars().any(|c| c.is_control() || c.is_whitespace())
+        }) {
             return Err(ConfigError::Domain);
         }
         Ok(())
     }
 }
 
-pub(crate) fn fallback_mailer(config: &Config) -> Option<&MailerSettings> {
-    let mailers = &config.mail.mailers;
-    mailers
-        .get("resend")
-        .into_iter()
-        .chain(mailers.values())
-        .find_map(|mailer| match mailer {
-            MailerConfig::Resend(settings) if !settings.key.is_empty() => Some(settings),
-            _ => None,
-        })
+fn fallback_mailer(config: &Config) -> Option<&MailerSettings> {
+    config.mail.mailers.values().find_map(|mailer| match mailer {
+        MailerConfig::Resend(settings) if !settings.key.is_empty() => Some(settings),
+        _ => None,
+    })
 }
 
 /// PHP's `Resend\Laravel\Exceptions\ApiKeyIsMissing`, with Rust configuration instructions.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
 #[error("The Resend API key is missing. Set RESEND_API_KEY or configure a Resend mailer key.")]
 pub struct ApiKeyIsMissing;
+
+impl ApiKeyIsMissing {
+    /// Creates PHP's missing API key exception equivalent.
+    pub const fn new() -> Self {
+        Self
+    }
+}
 
 /// Invalid settings for the Rust equivalent of PHP's `config/resend.php`.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -133,7 +144,7 @@ pub enum ConfigError {
     /// PHP's `resend.webhook.secret` is empty or invalid base64.
     #[error("RESEND_WEBHOOK_SECRET must be a non-empty base64 signing secret")]
     WebhookSecret,
-    /// PHP's `resend.domain` contains control characters.
-    #[error("RESEND_DOMAIN must contain no control characters")]
+    /// PHP's `resend.domain` is empty or contains whitespace or controls.
+    #[error("RESEND_DOMAIN must be non-empty and contain no whitespace or control characters")]
     Domain,
 }

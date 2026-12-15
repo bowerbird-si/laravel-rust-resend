@@ -32,8 +32,8 @@ async fn send_order_confirmation(
                 .variable("SUPPORT_URL", "https://example.com/support"),
         )
         .with(Topic::new("order-updates"))
-        .with(IdempotencyKey(format!("order-confirm-{order_id}")))
-        .with(ScheduledAt("in 5 minutes".into()));
+        .with(IdempotencyKey::new(format!("order-confirm-{order_id}")))
+        .with(ScheduledAt::new("in 5 minutes"));
 
     let sent = mail::mailer("resend").to(customer_address).send(message).await?;
 
@@ -50,8 +50,8 @@ async fn send_transactional(from: &str, to: &str) -> laravel::Result<Option<Stri
         .header("X-Entity-Ref-ID", "receipt-1042")
         .tag("category", "billing")
         .attach(Attachment::from_bytes(b"Receipt text".to_vec(), "receipt.txt"))
-        .with(IdempotencyKey("receipt-1042".into()))
-        .with(ScheduledAt("in 10 minutes".into()))
+        .with(IdempotencyKey::new("receipt-1042"))
+        .with(ScheduledAt::new("in 10 minutes"))
         .with(Topic::new("billing-updates"));
 
     let sent = mail::mailer("resend").to(to).send(message).await?;

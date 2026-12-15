@@ -9,8 +9,17 @@ When `ResendConfig::routes` is `true` (the default), `ResendServiceProvider` mou
 Set `RESEND_WEBHOOK_SECRET` to the `whsec_...` signing secret from your Resend dashboard:
 
 ```shellscript
-RESEND_WEBHOOK_SECRET=whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw
+RESEND_WEBHOOK_SECRET="<provision-from-resend-dashboard>"
 ```
+
+Generate a unique signing secret per endpoint in the Resend dashboard and store it in a secret manager.
+
+Send webhook deliveries as `application/json`. `VerifyWebhookSignature` rejects
+`application/x-www-form-urlencoded` and `multipart/form-data` with HTTP 415 before
+reading the body. Under Laravel 0.3's default global middleware stack,
+`SpoofMethods` runs before route middleware on form-encoded POSTs. If you need
+trailer or size rejection before global form inspection, enforce JSON-only
+webhook requests and body limits at ingress or remove `SpoofMethods` globally.
 
 When `RESEND_WEBHOOK_SECRET` is unset, the route fails closed with HTTP `403 Forbidden`. Set `RESEND_ALLOW_UNVERIFIED_WEBHOOKS=true` only in isolated local development or tests where unsigned requests are intentional.
 
@@ -63,8 +72,9 @@ All 37 events from `resend/resend-laravel` v1.7.0 are supported:
 - `200 OK` (`"Webhook handled"`) — signature verified and a known event was dispatched.
 - `200 OK` (empty body) — signature verified for an unrecognized future event type (no event dispatched).
 - `400 Bad Request` (`"Invalid payload"`) — malformed JSON, non-object JSON, missing string `type`, or unexpected HTTP trailers.
-- `403 Forbidden` — missing signing secret (when fail-closed), missing or duplicate `svix-*` headers, invalid or out-of-tolerance `svix-timestamp`, or no matching `v1` signature.
+- `403 Forbidden` — missing signing secret (when fail-closed), missing or duplicate `svix-*` headers, invalid or out-of-tolerance `svix-timestamp`, no matching `v1` signature, or a request that bypassed the signature middleware.
 - `413 Payload Too Large` — raw request body exceeds `max_webhook_body_bytes` (1 MiB default).
+- `415 Unsupported Media Type` — URL-encoded or multipart form data.
 
 ## Manual route mounting
 

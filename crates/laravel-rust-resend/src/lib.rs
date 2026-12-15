@@ -41,7 +41,7 @@ pub use laravel_rust_resend_core::*;
 pub use middleware::{VerifiedWebhookHeaders, VerifyWebhookSignature};
 pub use provider::{ResendServiceProvider, register_webhook_routes};
 pub use transport::{IdempotencyKey, ResendTransport, ScheduledAt, build_send_request};
-pub use webhook::handle_webhook;
+pub use webhook::{handle_webhook, parse_webhook_payload};
 
 /// The version of this crate.
 ///

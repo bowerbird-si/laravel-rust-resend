@@ -29,8 +29,8 @@ pub async fn send_order_confirmation(
                 .variable("SUPPORT_URL", "https://example.com/support"),
         )
         .with(Topic::new("order-updates"))
-        .with(IdempotencyKey(format!("order-confirm-{order_id}")))
-        .with(ScheduledAt("in 5 minutes".into()));
+        .with(IdempotencyKey::new(format!("order-confirm-{order_id}")))
+        .with(ScheduledAt::new("in 5 minutes"));
 
     let sent = mail::mailer("resend")
         .to(customer_address)

@@ -223,7 +223,11 @@ impl DomainForge<'_> {
 }
 
 impl ApiKeys<'_> {
-    write!("ApiKey::create()", create() POST ["api-keys"]: CreateApiKeyRequest);
+    /// Calls PHP's `ApiKey::create()` equivalent and wraps the issued token.
+    pub async fn create(&self, request: &CreateApiKeyRequest) -> Result<SensitiveResponse, ResendError> {
+        self.0.issue_credential("api-keys", request).await
+    }
+
     list!("ApiKey::list()", list()["api-keys"]);
     write!("ApiKey::update()", update(id) PATCH ["api-keys", (id, "api-keys")]: UpdateApiKeyRequest);
     read!("ApiKey::remove()", remove(id) DELETE ["api-keys", (id, "api-keys")]);
@@ -327,15 +331,26 @@ impl Templates<'_> {
     action!("Template::duplicate()", duplicate(id) ["templates", (id, "templates"), "duplicate"]);
 }
 
-crud!(
-    Webhooks,
-    "Webhook",
-    "webhooks",
-    CreateWebhookRequest,
-    UpdateWebhookRequest
-);
 impl Webhooks<'_> {
-    action!("Webhook::rotateSigningSecret()", rotate_signing_secret(id) ["webhooks", (id, "webhooks"), "signing-secret", "rotate"]);
+    /// Calls PHP's `Webhook::create()` equivalent and wraps the issued signing secret.
+    pub async fn create(&self, request: &CreateWebhookRequest) -> Result<SensitiveResponse, ResendError> {
+        self.0.issue_credential("webhooks", request).await
+    }
+
+    read!("Webhook::get()", get(id) GET ["webhooks", (id, "webhooks")]);
+    list!("Webhook::list()", list()["webhooks"]);
+    write!("Webhook::update()", update(id) PATCH ["webhooks", (id, "webhooks")]: UpdateWebhookRequest);
+    read!("Webhook::remove()", remove(id) DELETE ["webhooks", (id, "webhooks")]);
+
+    /// Calls PHP's `Webhook::rotateSigningSecret()` equivalent and wraps the new signing secret.
+    pub async fn rotate_signing_secret(&self, id: &str) -> Result<SensitiveResponse, ResendError> {
+        self.0
+            .issue_credential(
+                path!("webhooks", (id, "webhooks"), "signing-secret", "rotate"),
+                &serde_json::json!({}),
+            )
+            .await
+    }
 
     /// Verifies webhook bytes as PHP's `Resend\Service\Webhook::verify()` does.
     pub fn verify(

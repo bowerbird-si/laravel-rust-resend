@@ -8,7 +8,6 @@ use laravel::foundation::ServiceProvider;
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::routing::Router;
 
-use crate::config::fallback_mailer;
 use crate::{
     ApiKey, ApiKeyIsMissing, BaseUri, ClientConfig, ResendClient, ResendConfig, ResendTransport,
     VerifyWebhookSignature,
@@ -37,7 +36,7 @@ const DEFAULT_ENDPOINT: &str = "https://api.resend.com";
 const DEFAULT_MAILER_TIMEOUT: Duration = Duration::from_secs(10);
 
 fn custom_endpoint(mailer: &MailerSettings) -> Option<&str> {
-    (mailer.endpoint != DEFAULT_ENDPOINT).then_some(mailer.endpoint.as_str())
+    (!mailer.endpoint.is_empty() && mailer.endpoint != DEFAULT_ENDPOINT).then_some(mailer.endpoint.as_str())
 }
 
 fn build_client(
@@ -64,15 +63,9 @@ impl ServiceProvider for ResendServiceProvider {
         app.singleton(async |app: Container| {
             let config = app.config();
             let resend = config.section::<ResendConfig>();
-            let key = resend.effective_api_key(config).ok_or(ApiKeyIsMissing)?;
-            let fallback = fallback_mailer(config).or_else(|| match config.mail.mailers.get("resend") {
-                Some(MailerConfig::Resend(mailer)) => Some(mailer),
-                _ => None,
-            });
-            let endpoint = resend
-                .base_url
-                .as_deref()
-                .or_else(|| fallback.and_then(custom_endpoint));
+            let (key, endpoint) = resend
+                .effective_client_credentials(config)
+                .ok_or_else(ApiKeyIsMissing::new)?;
             build_client(key, endpoint, None)
         });
 
@@ -87,7 +80,7 @@ impl ServiceProvider for ResendServiceProvider {
                 let own_timeout = Duration::from(mailer.timeout) != DEFAULT_MAILER_TIMEOUT;
 
                 if own_key.is_some() || endpoint.is_some() || own_timeout {
-                    let key = own_key.or(shared_key).ok_or(ApiKeyIsMissing)?;
+                    let key = own_key.or(shared_key).ok_or_else(ApiKeyIsMissing::new)?;
                     let endpoint = endpoint.or(resend.base_url.as_deref());
                     let client = build_client(key, endpoint, Some(mailer))?;
                     return Ok(ResendTransport::new(Arc::new(client)));

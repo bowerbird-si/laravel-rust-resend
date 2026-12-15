@@ -1,10 +1,10 @@
-use std::fmt;
 use std::time::Duration;
+use std::{fmt, io};
 
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_encode, utf8_percent_encode};
 use reqwest::{
     Method,
-    header::{AUTHORIZATION, HeaderValue},
+    header::{AUTHORIZATION, CONTENT_TYPE, HeaderValue},
     multipart::Form,
 };
 use serde::Serialize;
@@ -13,8 +13,17 @@ use subtle::ConstantTimeEq;
 use url::Url;
 
 use crate::ResendError;
-use crate::error::parse_response;
-use crate::models::{DEFAULT_MAX_ATTACHMENT_BYTES, ListOptions, SendEmailOptions, validate_payload};
+use crate::error::{api_error, parse_response, redact};
+use crate::models::{
+    DEFAULT_MAX_ATTACHMENT_BYTES, ListOptions, SendEmailOptions, SensitiveResponse, validate_payload,
+};
+
+/// Maximum response body size by default for PHP's `Resend::client()` equivalent.
+pub const DEFAULT_MAX_RESPONSE_BYTES: usize = 10 * 1024 * 1024;
+/// Maximum number of messages by default for PHP's `Batch::send()` equivalent.
+pub const DEFAULT_MAX_BATCH_SIZE: usize = 100;
+/// Maximum serialized request size by default for PHP's `Batch::send()` equivalent.
+pub const DEFAULT_MAX_BATCH_BYTES: usize = 40 * 1024 * 1024;
 
 /// Bearer credential for PHP's `Resend::client($apiKey)`.
 #[derive(Clone)]
@@ -130,7 +139,9 @@ pub(crate) fn network_url(input: &str) -> Result<Url, ResendError> {
     Ok(url)
 }
 
-/// Transport options for PHP's `Resend\Factory` and `HttpTransporter`.
+/// Transport options for PHP's `Resend::client()` equivalent.
+///
+/// Configure an endpoint explicitly here, or use [`ResendClient::new`] to read `RESEND_BASE_URL`.
 #[derive(Clone)]
 #[non_exhaustive]
 pub struct ClientConfig {
@@ -140,6 +151,9 @@ pub struct ClientConfig {
     connect_timeout: Duration,
     request_timeout: Duration,
     max_attachment_bytes: usize,
+    max_response_bytes: usize,
+    max_batch_size: usize,
+    max_batch_bytes: usize,
 }
 
 impl ClientConfig {
@@ -152,10 +166,13 @@ impl ClientConfig {
             connect_timeout: Duration::from_secs(10),
             request_timeout: Duration::from_secs(30),
             max_attachment_bytes: DEFAULT_MAX_ATTACHMENT_BYTES,
+            max_response_bytes: DEFAULT_MAX_RESPONSE_BYTES,
+            max_batch_size: DEFAULT_MAX_BATCH_SIZE,
+            max_batch_bytes: DEFAULT_MAX_BATCH_BYTES,
         }
     }
 
-    /// Overrides the endpoint, like PHP's `Factory::withBaseUri()`.
+    /// Overrides the endpoint used by PHP's `Resend::client()` equivalent.
     pub fn base_uri(mut self, base_uri: BaseUri) -> Self {
         self.base_uri = Some(base_uri);
         self
@@ -182,6 +199,24 @@ impl ClientConfig {
     /// Caps the decoded attachment bytes per message sent through PHP's `Email::send()` equivalent.
     pub fn max_attachment_bytes(mut self, bytes: usize) -> Self {
         self.max_attachment_bytes = bytes;
+        self
+    }
+
+    /// Caps response body bytes read by the PHP `HttpTransporter` equivalent.
+    pub fn max_response_bytes(mut self, bytes: usize) -> Self {
+        self.max_response_bytes = bytes;
+        self
+    }
+
+    /// Caps the number of messages accepted by the PHP `Batch::send()` equivalent.
+    pub fn max_batch_size(mut self, count: usize) -> Self {
+        self.max_batch_size = count;
+        self
+    }
+
+    /// Caps serialized JSON bytes for the PHP `Batch::send()` equivalent.
+    pub fn max_batch_bytes(mut self, bytes: usize) -> Self {
+        self.max_batch_bytes = bytes;
         self
     }
 }
@@ -214,12 +249,20 @@ impl fmt::Debug for ResendClient {
 }
 
 impl ResendClient {
-    /// Builds a PHP `Resend::client()` equivalent with the default transport settings.
+    /// Builds a PHP `Resend::client()` equivalent using the optional `RESEND_BASE_URL` override.
     pub fn new(api_key: ApiKey) -> Result<Self, ResendError> {
-        Self::with_config(ClientConfig::new(api_key))
+        let mut config = ClientConfig::new(api_key);
+        match std::env::var("RESEND_BASE_URL") {
+            Ok(base) if !base.is_empty() => config = config.base_uri(BaseUri::new(&base)?),
+            Ok(_) | Err(std::env::VarError::NotPresent) => {}
+            Err(std::env::VarError::NotUnicode(_)) => {
+                return Err(ResendError::invalid("RESEND_BASE_URL is invalid"));
+            }
+        }
+        Self::with_config(config)
     }
 
-    /// Builds a configured client with redirects disabled.
+    /// Builds a configured client with redirects disabled and without reading environment variables.
     pub fn with_config(config: ClientConfig) -> Result<Self, ResendError> {
         let base_uri = match &config.base_uri {
             Some(base_uri) => base_uri.clone(),
@@ -247,17 +290,14 @@ impl ResendClient {
 
     /// Builds the PHP `Resend::client()` equivalent from `RESEND_API_KEY` and optional `RESEND_BASE_URL`.
     pub fn from_env() -> Result<Self, ResendError> {
-        use std::env::{VarError, var};
-
-        let key = var("RESEND_API_KEY")
+        let key = std::env::var("RESEND_API_KEY")
             .map_err(|_| ResendError::invalid("RESEND_API_KEY is missing or invalid"))?;
-        let mut config = ClientConfig::new(ApiKey::new(key)?);
-        match var("RESEND_BASE_URL") {
-            Ok(base) => config = config.base_uri(BaseUri::new(&base)?),
-            Err(VarError::NotPresent) => {}
-            Err(VarError::NotUnicode(_)) => return Err(ResendError::invalid("RESEND_BASE_URL is invalid")),
-        }
-        Self::with_config(config)
+        Self::new(ApiKey::new(key)?)
+    }
+
+    /// Returns the effective endpoint for the PHP `Resend::client()` equivalent.
+    pub fn base_uri(&self) -> &BaseUri {
+        &self.base_uri
     }
 
     fn request(&self, method: Method, path: &str) -> Result<reqwest::RequestBuilder, ResendError> {
@@ -269,8 +309,8 @@ impl ResendClient {
         Ok(self.http.request(method, url))
     }
 
-    async fn execute(&self, request: reqwest::RequestBuilder) -> Result<Value, ResendError> {
-        let response = request.send().await.map_err(|error| {
+    async fn execute(&self, request: reqwest::RequestBuilder, sensitive: bool) -> Result<Value, ResendError> {
+        let mut response = request.send().await.map_err(|error| {
             let message = if error.is_timeout() {
                 "Request timed out"
             } else {
@@ -281,24 +321,56 @@ impl ResendClient {
         let status = response.status().as_u16();
         let content_type = response
             .headers()
-            .get(reqwest::header::CONTENT_TYPE)
+            .get(CONTENT_TYPE)
             .and_then(|value| value.to_str().ok())
             .unwrap_or_default()
             .to_owned();
-        let body = response
-            .bytes()
+        let key = Some(self.config.api_key.expose_secret());
+        let oversized = || ResendError::UnserializableResponse {
+            status_code: status,
+            content_type: if sensitive {
+                String::new()
+            } else {
+                redact(&content_type, key)
+            },
+            message: "Resend response exceeded maximum allowed size".to_owned(),
+        };
+        let limit = self.config.max_response_bytes;
+        if response.content_length().is_some_and(|len| len > limit as u64) {
+            return Err(oversized());
+        }
+        let mut body = Vec::new();
+        while let Some(chunk) = response
+            .chunk()
             .await
-            .map_err(|_| ResendError::transport("Could not read response body"))?;
-        parse_response(
-            status,
-            &content_type,
-            &body,
-            Some(self.config.api_key.expose_secret()),
-        )
+            .map_err(|_| ResendError::transport("Could not read response body"))?
+        {
+            if chunk.len() > limit - body.len() {
+                return Err(oversized());
+            }
+            body.extend_from_slice(&chunk);
+        }
+        parse_response(status, &content_type, &body, key, sensitive)
+    }
+
+    /// Rejects an error status reported in a successful HTTP mail response.
+    #[doc(hidden)]
+    pub fn check_mail_response(&self, response: &Value) -> Result<(), ResendError> {
+        let code = response.get("statusCode").or_else(|| response.get("code"));
+        if let Some(code) = code
+            && code.as_f64().is_some_and(|code| code >= 400.0)
+        {
+            let status = code
+                .as_u64()
+                .and_then(|code| u16::try_from(code).ok())
+                .unwrap_or(500);
+            return Err(api_error(response, status, Some(self.config.api_key.expose_secret()), false).into());
+        }
+        Ok(())
     }
 
     pub(crate) async fn read(&self, method: Method, path: &str) -> Result<Value, ResendError> {
-        self.execute(self.request(method, path)?).await
+        self.execute(self.request(method, path)?, false).await
     }
 
     pub(crate) async fn list(
@@ -330,7 +402,16 @@ impl ResendClient {
         options: Option<&SendEmailOptions>,
     ) -> Result<Value, ResendError> {
         let request = self.json_request(method, path, data, options)?;
-        self.execute(request).await
+        self.execute(request, false).await
+    }
+
+    pub(crate) async fn issue_credential(
+        &self,
+        path: &str,
+        data: &impl Serialize,
+    ) -> Result<SensitiveResponse, ResendError> {
+        let request = self.json_request(Method::POST, path, data, None)?;
+        self.execute(request, true).await.map(SensitiveResponse::new)
     }
 
     pub(crate) async fn empty_post(&self, path: &str) -> Result<Value, ResendError> {
@@ -342,9 +423,28 @@ impl ResendClient {
         emails: &[crate::SendEmailRequest],
         options: &crate::BatchOptions,
     ) -> Result<Value, ResendError> {
-        let request = self.json_request(Method::POST, "emails/batch", &emails, Some(&options.send))?;
-        self.execute(request.header("x-batch-validation", options.validation.as_str()))
-            .await
+        if emails.len() > self.config.max_batch_size {
+            return Err(ResendError::invalid(
+                "Resend batch exceeds the maximum message count",
+            ));
+        }
+        // Preserve the empty PHP array's wire representation as a JSON object.
+        let body = if emails.is_empty() {
+            encode_batch(&json!({}), self.config.max_batch_bytes)?
+        } else {
+            // Count the exact encoded size without allocating the complete JSON body or tree.
+            check_batch_size(&emails, self.config.max_batch_bytes)?;
+            for email in emails {
+                let value = request_value(email)?;
+                validate_payload(&value, self.config.max_attachment_bytes)?;
+            }
+            encode_batch(&emails, self.config.max_batch_bytes)?
+        };
+        let request = with_send_options(self.request(Method::POST, "emails/batch")?, Some(&options.send))?
+            .header(CONTENT_TYPE, "application/json")
+            .header("x-batch-validation", options.validation.as_str())
+            .body(body);
+        self.execute(request, false).await
     }
 
     fn json_request(
@@ -354,26 +454,74 @@ impl ResendClient {
         data: &impl Serialize,
         options: Option<&SendEmailOptions>,
     ) -> Result<reqwest::RequestBuilder, ResendError> {
-        let mut value = serde_json::to_value(data)
-            .map_err(|_| ResendError::invalid("Invalid JSON request parameters"))?;
+        let mut value = request_value(data)?;
         validate_payload(&value, self.config.max_attachment_bytes)?;
         // PHP Payload::toRequest serializes an empty PHP array as a JSON object.
         if value.as_array().is_some_and(Vec::is_empty) {
             value = json!({});
         }
-        let mut request = self.request(method, path)?;
-        if let Some(key) = options.and_then(|options| options.idempotency_key.as_deref()) {
-            let mut value = http_header(key)?;
-            value.set_sensitive(true);
-            request = request.header("Idempotency-Key", value);
-        }
-        Ok(request.json(&value))
+        Ok(with_send_options(self.request(method, path)?, options)?.json(&value))
     }
 
     pub(crate) async fn upload(&self, path: &str, form: Form) -> Result<Value, ResendError> {
-        self.execute(self.request(Method::POST, path)?.multipart(form))
+        self.execute(self.request(Method::POST, path)?.multipart(form), false)
             .await
     }
+}
+
+fn request_value(data: &impl Serialize) -> Result<Value, ResendError> {
+    serde_json::to_value(data).map_err(|_| ResendError::invalid("Invalid JSON request parameters"))
+}
+
+fn with_send_options(
+    mut request: reqwest::RequestBuilder,
+    options: Option<&SendEmailOptions>,
+) -> Result<reqwest::RequestBuilder, ResendError> {
+    if let Some(key) = options.and_then(|options| options.idempotency_key.as_deref()) {
+        let mut value = http_header(key)?;
+        value.set_sensitive(true);
+        request = request.header("Idempotency-Key", value);
+    }
+    Ok(request)
+}
+
+struct BatchSizeCounter(usize);
+
+impl io::Write for BatchSizeCounter {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.0 = self
+            .0
+            .checked_sub(bytes.len())
+            .ok_or(io::ErrorKind::FileTooLarge)?;
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn batch_too_large() -> ResendError {
+    ResendError::invalid("Resend batch exceeds the maximum encoded size")
+}
+
+fn check_batch_size(data: &impl Serialize, limit: usize) -> Result<(), ResendError> {
+    serde_json::to_writer(BatchSizeCounter(limit), data).map_err(|error| {
+        if error.io_error_kind() == Some(io::ErrorKind::FileTooLarge) {
+            batch_too_large()
+        } else {
+            ResendError::invalid("Invalid JSON request parameters")
+        }
+    })
+}
+
+fn encode_batch(data: &impl Serialize, limit: usize) -> Result<Vec<u8>, ResendError> {
+    let encoded =
+        serde_json::to_vec(data).map_err(|_| ResendError::invalid("Invalid JSON request parameters"))?;
+    if encoded.len() > limit {
+        return Err(batch_too_large());
+    }
+    Ok(encoded)
 }
 
 fn form_encode(input: &str) -> String {

@@ -10,6 +10,54 @@ use crate::{
 /// The default decoded attachment budget for one PHP `Email::send()` message.
 pub const DEFAULT_MAX_ATTACHMENT_BYTES: usize = 40 * 1024 * 1024;
 
+/// JSON returned by PHP's API key creation, webhook creation, or signing secret rotation equivalents.
+#[derive(Clone)]
+#[non_exhaustive]
+pub struct SensitiveResponse(Value);
+
+impl SensitiveResponse {
+    pub(crate) fn new(value: Value) -> Self {
+        Self(value)
+    }
+
+    /// Returns the ID of the API key or webhook when present.
+    pub fn id(&self) -> Option<&str> {
+        self.0.get("id").and_then(Value::as_str)
+    }
+
+    /// Exposes the newly issued API key token when present.
+    pub fn token(&self) -> Option<&str> {
+        self.0.get("token").and_then(Value::as_str)
+    }
+
+    /// Exposes the newly issued webhook signing secret when present.
+    pub fn signing_secret(&self) -> Option<&str> {
+        self.0.get("signing_secret").and_then(Value::as_str)
+    }
+
+    /// Borrows the full response, including credentials.
+    pub fn expose_value(&self) -> &Value {
+        &self.0
+    }
+
+    /// Consumes the wrapper and returns the full response, including credentials.
+    pub fn into_value(self) -> Value {
+        self.0
+    }
+}
+
+impl std::fmt::Debug for SensitiveResponse {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SensitiveResponse([REDACTED])")
+    }
+}
+
+impl std::fmt::Display for SensitiveResponse {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("[REDACTED]")
+    }
+}
+
 /// A single address or a list, as accepted by PHP's `Email::send()`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]

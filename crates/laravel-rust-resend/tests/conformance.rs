@@ -316,11 +316,16 @@ fn check_dispatched(fake: &EventFake, id: &str, expected: &[Value]) {
 
 #[tokio::test]
 async fn controller_cases() {
+    let mut config = ResendConfig::default();
+    config.allow_unverified_webhooks = true;
+    let middleware = VerifyWebhookSignature::from_config(&config);
     let app = Application::configure()
         .with_env("APP_ENV", "testing")
-        .with_routing(|routes, _| {
-            routes.routes(|router| {
-                router.post("/fixture", |raw| handle_webhook(Request::from_http(raw)));
+        .with_routing(move |routes, _| {
+            routes.routes(move |router| {
+                router
+                    .post("/fixture", |raw| handle_webhook(Request::from_http(raw)))
+                    .middleware(middleware.clone());
             });
         })
         .create();

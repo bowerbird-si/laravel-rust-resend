@@ -144,7 +144,11 @@ async fn call(
                 .enable(string(&args[0], id), &args[1])
                 .await
         }
-        ("apiKeys", "create") => client.api_keys().create(&typed(&args[0], id)).await,
+        ("apiKeys", "create") => client
+            .api_keys()
+            .create(&typed(&args[0], id))
+            .await
+            .map(SensitiveResponse::into_value),
         ("apiKeys", "list") => client.api_keys().list(&typed(&args[0], id)).await,
         ("apiKeys", "update") => {
             client
@@ -278,7 +282,11 @@ async fn call(
         ("templates", "remove") => client.templates().remove(string(&args[0], id)).await,
         ("templates", "publish") => client.templates().publish(string(&args[0], id)).await,
         ("templates", "duplicate") => client.templates().duplicate(string(&args[0], id)).await,
-        ("webhooks", "create") => client.webhooks().create(&typed(&args[0], id)).await,
+        ("webhooks", "create") => client
+            .webhooks()
+            .create(&typed(&args[0], id))
+            .await
+            .map(SensitiveResponse::into_value),
         ("webhooks", "get") => client.webhooks().get(string(&args[0], id)).await,
         ("webhooks", "list") => client.webhooks().list(&typed(&args[0], id)).await,
         ("webhooks", "update") => {
@@ -288,12 +296,11 @@ async fn call(
                 .await
         }
         ("webhooks", "remove") => client.webhooks().remove(string(&args[0], id)).await,
-        ("webhooks", "rotateSigningSecret") => {
-            client
-                .webhooks()
-                .rotate_signing_secret(string(&args[0], id))
-                .await
-        }
+        ("webhooks", "rotateSigningSecret") => client
+            .webhooks()
+            .rotate_signing_secret(string(&args[0], id))
+            .await
+            .map(SensitiveResponse::into_value),
         ("webhooks.events", "list") => {
             client
                 .webhooks()

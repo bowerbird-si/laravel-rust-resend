@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use http_body_util::{BodyExt as _, LengthLimitError};
 use laravel::axum::body::Body;
+use laravel::http::header::CONTENT_TYPE;
 use laravel::http::{HeaderMap, Middleware, Next, Request, Response, StatusCode};
 
 use crate::{
@@ -66,7 +67,13 @@ pub struct VerifyWebhookSignature {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct WebhookBodyLimit(pub(crate) usize);
+pub(crate) struct WebhookGatePassed(usize);
+
+impl WebhookGatePassed {
+    pub(crate) fn body_limit(self) -> usize {
+        self.0
+    }
+}
 
 impl fmt::Debug for VerifyWebhookSignature {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -130,6 +137,22 @@ impl VerifyWebhookSignature {
         verify: impl FnOnce(&[u8], &WebhookHeaders, &str) -> Result<(), WebhookVerificationError> + Send,
     ) -> Result<Request, StatusCode> {
         let mut request = request.into_http();
+        for value in request.headers().get_all(CONTENT_TYPE) {
+            let media_type = value
+                .as_bytes()
+                .split(|byte| *byte == b';')
+                .next()
+                .unwrap_or_default();
+            if media_type
+                .trim_ascii()
+                .eq_ignore_ascii_case(b"application/x-www-form-urlencoded")
+                || media_type
+                    .trim_ascii()
+                    .eq_ignore_ascii_case(b"multipart/form-data")
+            {
+                return Err(StatusCode::UNSUPPORTED_MEDIA_TYPE);
+            }
+        }
         let forbidden = StatusCode::FORBIDDEN;
         let signing = match self.secret.as_deref() {
             Some(secret) => Some((secret, signing_headers(request.headers())?)),
@@ -145,7 +168,7 @@ impl VerifyWebhookSignature {
         }
         request
             .extensions_mut()
-            .insert(WebhookBodyLimit(self.max_body_bytes));
+            .insert(WebhookGatePassed(self.max_body_bytes));
         *request.body_mut() = payload.into();
         Ok(Request::from_http(request))
     }

@@ -8,12 +8,22 @@ use serde_json::Value;
 
 use crate::{EmailAttachment, ResendClient, ResendError, SendEmailOptions, SendEmailRequest, Tag};
 
-/// The PHP SDK's `scheduled_at` send parameter, for example `ScheduledAt("in 1 hour".into())`.
+/// The PHP SDK's `scheduled_at` send parameter, for example `ScheduledAt::new("in 1 hour")`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ScheduledAt(
-    /// A time expression accepted by Resend.
-    pub String,
-);
+#[non_exhaustive]
+pub struct ScheduledAt(String);
+
+impl ScheduledAt {
+    /// Sets the time expression accepted by Resend.
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    /// Returns the configured value.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
 
 impl TransportOption for ScheduledAt {
     const NAME: &'static str = "resend.scheduled_at";
@@ -21,10 +31,20 @@ impl TransportOption for ScheduledAt {
 
 /// Overrides PHP's `Resend-Idempotency-Key` mail header when attached to a message.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct IdempotencyKey(
-    /// The stable key to send in the API's `Idempotency-Key` header.
-    pub String,
-);
+#[non_exhaustive]
+pub struct IdempotencyKey(String);
+
+impl IdempotencyKey {
+    /// Sets the stable key for repeated sends.
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    /// Returns the configured value.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
 
 impl TransportOption for IdempotencyKey {
     const NAME: &'static str = "resend.idempotency_key";
@@ -56,6 +76,7 @@ impl Transport for ResendTransport {
     async fn send(&self, email: &Email) -> laravel::Result<SentMessage> {
         let (request, options) = build_send_request(email).await?;
         let response = self.client.emails().send(&request, &options).await?;
+        self.client.check_mail_response(&response)?;
         let id = response
             .get("id")
             .and_then(Value::as_str)

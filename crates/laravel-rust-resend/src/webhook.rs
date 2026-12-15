@@ -1,10 +1,9 @@
 use laravel::axum::extract::Request as RawRequest;
-use laravel::context::Context;
 use laravel::http::{Request, Response, StatusCode};
 use serde_json::Value;
 
-use crate::middleware::{SVIX_HEADERS, WebhookBodyLimit, read_body};
-use crate::{DEFAULT_MAX_WEBHOOK_BODY_BYTES, ResendConfig, VerifiedWebhookHeaders, events};
+use crate::middleware::{SVIX_HEADERS, WebhookGatePassed, read_body};
+use crate::{VerifiedWebhookHeaders, events};
 
 /// Dispatches typed events like PHP's `WebhookController::handleWebhook()`.
 ///
@@ -20,18 +19,9 @@ use crate::{DEFAULT_MAX_WEBHOOK_BODY_BYTES, ResendConfig, VerifiedWebhookHeaders
 /// }
 /// ```
 pub async fn handle_webhook(request: Request) -> laravel::Result<Response> {
-    let cap = request
-        .extension::<WebhookBodyLimit>()
-        .map(|limit| limit.0)
-        .unwrap_or_else(|| {
-            Context::current()
-                .and_then(|_| {
-                    laravel::config()
-                        .get::<ResendConfig>()
-                        .map(|config| config.max_webhook_body_bytes)
-                })
-                .unwrap_or(DEFAULT_MAX_WEBHOOK_BODY_BYTES)
-        });
+    let Some(gate) = request.extension::<WebhookGatePassed>().copied() else {
+        return Ok(Response::new(StatusCode::FORBIDDEN));
+    };
     let headers = request
         .extension::<VerifiedWebhookHeaders>()
         .map(VerifiedWebhookHeaders::as_map)
@@ -47,22 +37,27 @@ pub async fn handle_webhook(request: Request) -> laravel::Result<Response> {
                 .collect()
         });
 
-    let body = match read_body(request.into_http().into_body(), cap).await {
+    let body = match read_body(request.into_http().into_body(), gate.body_limit()).await {
         Ok(body) => body,
         Err(StatusCode::BAD_REQUEST) => {
             return Ok(Response::new((StatusCode::BAD_REQUEST, "Invalid payload")));
         }
         Err(status) => return Ok(Response::new(status)),
     };
-    let Ok(payload) = serde_json::from_slice::<Value>(&body) else {
+    let Some(payload) = parse_webhook_payload(&body) else {
         return Ok(Response::new((StatusCode::BAD_REQUEST, "Invalid payload")));
     };
-    if payload.get("type").and_then(Value::as_str).is_none() {
-        return Ok(Response::new((StatusCode::BAD_REQUEST, "Invalid payload")));
-    }
 
     let handled = events::dispatch(payload, headers).await?;
     Ok(Response::new(if handled { "Webhook handled" } else { "" }))
+}
+
+/// Parses a webhook JSON object with a string event type for dispatch.
+#[doc(hidden)]
+pub fn parse_webhook_payload(bytes: &[u8]) -> Option<Value> {
+    let payload: Value = serde_json::from_slice(bytes).ok()?;
+    payload.get("type")?.as_str()?;
+    Some(payload)
 }
 
 pub(crate) async fn handle_raw_webhook(request: RawRequest) -> laravel::Result<Response> {

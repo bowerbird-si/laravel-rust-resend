@@ -42,8 +42,8 @@ async fn send_welcome(from: &str, to: &str) -> laravel::Result<Option<String>> {
                 .from(from)
                 .subject("Welcome")
                 .text("Hello!")
-                .with(IdempotencyKey("welcome-42".into()))
-                .with(ScheduledAt("in 5 minutes".into())),
+                .with(IdempotencyKey::new("welcome-42"))
+                .with(ScheduledAt::new("in 5 minutes")),
         )
         .await?;
 

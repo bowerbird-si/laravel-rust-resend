@@ -116,7 +116,50 @@ const RESEND_ERROR_NAMES: &[&str] = &[
 /// # Ok::<(), laravel_rust_resend_core::ResendError>(())
 /// ```
 pub fn parse_api_response(status_code: u16, content_type: &str, body: &[u8]) -> Result<Value, ResendError> {
-    parse_response(status_code, content_type, body, None)
+    parse_response(status_code, content_type, body, None, false)
+}
+
+pub(crate) fn redact(value: &str, key: Option<&str>) -> String {
+    match key {
+        Some(key) => value.replace(key, "[REDACTED]"),
+        None => value.to_owned(),
+    }
+}
+
+pub(crate) fn api_error(error: &Value, status_code: u16, key: Option<&str>, sensitive: bool) -> ApiError {
+    let error_type = error
+        .get("type")
+        .filter(|value| !value.is_null())
+        .or_else(|| error.get("name"))
+        .and_then(Value::as_str)
+        .unwrap_or("application_error");
+    if sensitive {
+        let error_type = if RESEND_ERROR_NAMES.contains(&error_type) {
+            error_type
+        } else {
+            "application_error"
+        };
+        return ApiError {
+            status_code,
+            error_type: redact(error_type, key),
+            message: "Resend rejected the credential request".to_owned(),
+        };
+    }
+
+    let message = error
+        .get("message")
+        .and_then(Value::as_str)
+        .or_else(|| error.as_str());
+    let message = match message {
+        Some(message) => redact(message, key),
+        None if !error.is_object() => redact(&error.to_string(), key),
+        None => "Resend rejected the request".to_owned(),
+    };
+    ApiError {
+        status_code,
+        error_type: redact(error_type, key),
+        message,
+    }
 }
 
 pub(crate) fn parse_response(
@@ -124,14 +167,15 @@ pub(crate) fn parse_response(
     content_type: &str,
     body: &[u8],
     key: Option<&str>,
+    sensitive: bool,
 ) -> Result<Value, ResendError> {
-    let redact = |value: &str| match key {
-        Some(key) => value.replace(key, "[REDACTED]"),
-        None => value.to_owned(),
-    };
     let decode_error = |message| ResendError::UnserializableResponse {
         status_code,
-        content_type: redact(content_type),
+        content_type: if sensitive {
+            String::new()
+        } else {
+            redact(content_type, key)
+        },
         message,
     };
     if !content_type
@@ -139,10 +183,12 @@ pub(crate) fn parse_response(
         .next()
         .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("application/json"))
     {
-        return Err(decode_error(format!(
-            "Unexpected Content-Type '{}'",
-            redact(content_type),
-        )));
+        let message = if sensitive {
+            "Unexpected Content-Type".to_owned()
+        } else {
+            format!("Unexpected Content-Type '{}'", redact(content_type, key))
+        };
+        return Err(decode_error(message));
     }
     if body.iter().all(u8::is_ascii_whitespace) {
         return Err(decode_error("Empty response body".to_owned()));
@@ -170,34 +216,9 @@ pub(crate) fn parse_response(
                         .and_then(|code| u16::try_from(code).ok())
                         .or_else(|| value.as_str().and_then(|code| code.parse().ok()))
                 });
-            let error_type = error
-                .get("type")
-                .filter(|value| !value.is_null())
-                .or_else(|| error.get("name"))
-                .and_then(Value::as_str)
-                .unwrap_or("application_error");
-            let message = error
-                .get("message")
-                .and_then(Value::as_str)
-                .or_else(|| error.as_str());
-            let message = match message {
-                Some(message) => redact(message),
-                None if !error.is_object() => redact(&error.to_string()),
-                None => "Resend rejected the request".to_owned(),
-            };
-            return Err(ApiError {
-                status_code: code.unwrap_or(status_code),
-                error_type: redact(error_type),
-                message,
-            }
-            .into());
+            return Err(api_error(error, code.unwrap_or(status_code), key, sensitive).into());
         }
-        return Err(ApiError {
-            status_code,
-            error_type: "application_error".to_owned(),
-            message: "Resend rejected the request".to_owned(),
-        }
-        .into());
+        return Err(api_error(&Value::Object(Default::default()), status_code, key, sensitive).into());
     }
     if !(200..300).contains(&status_code) {
         return Err(ApiError {
