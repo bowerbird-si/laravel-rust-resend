@@ -15,8 +15,8 @@ that PHP itself generates.
 
 ```toml
 [dependencies]
-laravel-rust = { version = "0.3", default-features = false }
-laravel-rust-resend = "0.1"
+laravel-rust = { version = "0.4", default-features = false }
+laravel-rust-resend = "0.2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -101,7 +101,7 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 - Non-JSON decode errors omit response body excerpts. Credential-issuing API errors use fixed messages. Every JSON response with HTTP status 4xx or 5xx returns an API error.
 - Svix verification compares HMAC-SHA256 signatures in constant time, decodes signing secrets as strict standard base64, parses timestamps as strict signed decimal Unix seconds, and rejects duplicate `svix-*` headers.
 - The webhook handler requires the signature middleware. The middleware rejects unsigned requests by default, enforces a 1 MiB body limit by default, rejects trailers with HTTP 400, and rejects form media types with HTTP 415. Set `RESEND_ALLOW_UNVERIFIED_WEBHOOKS=true` to accept unsigned deliveries when a signing secret is unset.
-- Inline attachment content IDs follow Laravel for Rust 0.3's ASCII token rules (`[A-Za-z0-9_-]`), and incoming `X-Resend-Email-ID` headers are stripped on mail transport send.
+- Inline attachment content IDs follow Laravel for Rust 0.4's ASCII token rules (`[A-Za-z0-9_-]`), and incoming `X-Resend-Email-ID` headers are stripped on mail transport send.
 
 ## Installation and configuration
 
@@ -112,7 +112,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-resend/blob/main/do
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-resend` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
+| `laravel-rust-resend` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
 | `laravel-rust-resend-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 
