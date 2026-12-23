@@ -5,7 +5,7 @@ Install `laravel-rust-resend`, register `ResendServiceProvider` on your Laravel 
 ## Prerequisites
 
 - Rust 1.99 or newer (edition 2024)
-- Laravel for Rust `0.3`
+- Laravel for Rust `0.5`
 - A Resend API key for live sends (tests use local mock HTTP servers)
 
 ## Install

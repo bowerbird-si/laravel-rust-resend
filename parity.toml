@@ -364,7 +364,7 @@ core = true
 id = "mail.transport"
 upstream = "ResendTransportFactory sends emails with headers, tags, idempotency key, attachments, inline CID, and error propagation"
 status = "diverged"
-reason = "Sends mail through Resend with headers, tags, idempotency keys, attachments, and hosted options; inline attachment content IDs follow Laravel for Rust 0.3's ASCII token rules ([A-Za-z0-9_-]) and incoming X-Resend-Email-ID headers are stripped."
+reason = "Sends mail through Resend with headers, tags, idempotency keys, attachments, and hosted options; inline attachment content IDs follow Laravel for Rust 0.5's ASCII token rules ([A-Za-z0-9_-]) and incoming X-Resend-Email-ID headers are stripped."
 tests = [
     "crates/laravel-rust-resend/tests/conformance.rs::transport_cases",
     "conformance/fixtures/laravel-adapter.json#transport-basic-email",
